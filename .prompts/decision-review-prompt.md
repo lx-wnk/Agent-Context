@@ -16,7 +16,7 @@ Report errors as they occur; output the final summary at the end.
 ## Step 1: Read & Parse
 
 1. If `.agent-context/decisions.json` still exists, return `ok: false` with "Legacy decisions.json found — re-run the Agent-Context update to split it into decisions/". Do not review a half-migrated project.
-2. Read every `.agent-context/decisions/*.json` — if the directory is missing or holds no such file, return `ok: true` with "No decisions to review"
+2. Read every `.agent-context/decisions/*.json`. A missing or empty directory is not an error — Step 2 may still have entries to migrate
 3. A file that cannot be parsed as a JSON object goes under "Invalid Entries" with the parse error and its first 200 characters. Leave it untouched — a malformed file needs human review, not automatic repair. Continue with the other files.
 4. Determine today's date
 
@@ -54,12 +54,15 @@ If entries have validation errors, include them in the final summary under an "I
 If `.agent-context/memory/decisions.md` exists and contains content beyond stub comments (lines starting with `<!--`):
 
 1. Parse each decision entry from the markdown
-2. Generate an `id` from the date and a kebab-case slug of the decision; it must match `^[a-z0-9][a-z0-9-]*$`, otherwise report the entry as invalid and leave the markdown file untouched
-3. Write each as `.agent-context/decisions/<id>.json` with `weight: "medium"` and `reviewDate` set to today + 30 days — skip entries whose file already exists
-4. Replace the markdown file content with just the stub comment (preserving the file for backwards compatibility)
-5. If the writes succeed but clearing the markdown file fails, report partial migration in the summary and return `ok: false`.
+2. Set the `id` to `<date>-<slug>`. The slug is the `decision` text in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, hyphens trimmed from both ends, cut to 60 characters. An entry whose `date` is not `YYYY-MM-DD` or whose slug is empty is **unmigrated** — write nothing for it.
+3. If `.agent-context/decisions/<id>.json` does not exist, write it with `weight: "medium"`, `reviewDate` set to today + 30 days, `scope` from the entry (`general` when it names none) and `reasoning` from the entry's rationale (the decision text when it gives none). If it exists with the same `decision` text, the entry is already migrated. If it exists with another `decision` text, the entry is **unmigrated** — never overwrite the file.
+4. Validate the written files as in Step 1.5 and review them with the others.
+5. Only when no entry is unmigrated, replace the markdown file content with just the stub comment (preserving the file for backwards compatibility). Otherwise keep the markdown file and list each unmigrated entry under "Invalid Entries".
+6. If the writes succeed but clearing the markdown file fails, report partial migration in the summary and return `ok: false`.
 
 ## Step 3: Process Expired Decisions
+
+If no decision file exists after Step 2, return `ok: true` with "No decisions to review".
 
 Filter for entries where `reviewDate <= today`. For each expired entry, determine the action based on `weight`:
 
