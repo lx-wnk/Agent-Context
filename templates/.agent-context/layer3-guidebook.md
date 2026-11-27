@@ -17,7 +17,7 @@ Skip files that are empty or contain only comments.
 
 <!-- TODO: Add your project's task-routing rules. Examples:
 | Cart / checkout  | `memory/cart.md`, `skills/payment-flow.md` |
-| API endpoints    | `memory/api.md`, `decisions/`          |
+| API endpoints    | `memory/api.md`, `decisions/`              |
 | Frontend styling | `memory/design-tokens.md`                  |
 
 Note: When a domain stub grows beyond 15 lines, it expands into a directory.
