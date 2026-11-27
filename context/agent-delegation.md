@@ -44,7 +44,7 @@ Inject only what is relevant to the task — not all layers wholesale.
 
 Some agents return a `persist:` block when they produce knowledge that should be saved. Handle it as follows:
 
-**type: adr:** write one file `.agent-context/decisions/<id>.json`, mapped to the schema `decision-review` validates:
+**type: adr:** write one file `.agent-context/decisions/<id>.json`, mapped to the schema `decision-review` validates. The `id` must match `^[a-z0-9][a-z0-9-]*$`; refuse any other. Never overwrite an existing file — extend the slug instead:
 
 | Field        | From the persist block                                 |
 | ------------ | ------------------------------------------------------ |

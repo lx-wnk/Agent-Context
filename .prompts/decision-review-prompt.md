@@ -54,7 +54,7 @@ If entries have validation errors, include them in the final summary under an "I
 If `.agent-context/memory/decisions.md` exists and contains content beyond stub comments (lines starting with `<!--`):
 
 1. Parse each decision entry from the markdown
-2. Generate an `id` from the date and a kebab-case slug of the decision
+2. Generate an `id` from the date and a kebab-case slug of the decision; it must match `^[a-z0-9][a-z0-9-]*$`, otherwise report the entry as invalid and leave the markdown file untouched
 3. Write each as `.agent-context/decisions/<id>.json` with `weight: "medium"` and `reviewDate` set to today + 30 days — skip entries whose file already exists
 4. Replace the markdown file content with just the stub comment (preserving the file for backwards compatibility)
 5. If the writes succeed but clearing the markdown file fails, report partial migration in the summary and return `ok: false`.
@@ -94,7 +94,7 @@ Then delete the decision's file.
 
 ## Step 4: Verify
 
-Re-read every file changed in Step 2 or 3 and confirm it parses as a JSON object. If one does not, return `ok: false` with the error.
+Re-read every file changed in Step 2 or 3 and confirm it parses as a JSON object, and confirm every deleted file is gone. If either check fails, return `ok: false` with the error.
 
 ## Step 5: Summary
 

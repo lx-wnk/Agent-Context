@@ -508,10 +508,10 @@ If `.gitignore` does not contain that marker, append this block with the Edit to
 A single JSON array conflicts whenever two branches each add a decision. Decisions now live in `.agent-context/decisions/<id>.json`. If `.agent-context/decisions.json` does not exist, skip this substep.
 
 1. Read `.agent-context/decisions.json`. If it does not parse as a JSON array, leave it untouched, log `manual follow-up` and skip the rest of this substep.
-2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<kebab-case slug of decision>` — an `id` is a file name and must never contain a path.
-3. If `.agent-context/decisions/<id>.json` already exists, skip the entry. Otherwise write the entry there as one JSON object with every field and value unchanged (apart from a corrected `id`).
-4. Verify with `test -f` that a file exists for every entry of the array, and that `ls .agent-context/decisions/*.json | wc -l` is at least the number of entries.
-5. Only when step 4 holds, remove the source: `git rm -q .agent-context/decisions.json` if `git ls-files` lists it, else `rm -f .agent-context/decisions.json`. If step 4 fails, keep the source and log `manual follow-up`.
+2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<kebab-case slug of decision>`. An `id` is a file name and must never contain a path: the derived `id` must match the same pattern. An entry that is not a JSON object, or whose derived `id` still does not match (for example a `date` that is not `YYYY-MM-DD`), is **unmigrated** — write nothing for it.
+3. If `.agent-context/decisions/<id>.json` does not exist, write the entry there as one JSON object with every field and value unchanged (apart from a corrected `id`). If it exists, read it: the same fields and values → nothing to do; anything else (a decision recorded elsewhere under the same `id`, or the same `id` twice in the array) → the entry is **unmigrated**; do not overwrite the file.
+4. Re-read the file of every migrated entry and confirm its fields and values equal the entry.
+5. Only when step 4 holds and no entry is unmigrated, remove the source: `git rm -q -f .agent-context/decisions.json` if `git ls-files` lists it, else `rm -f .agent-context/decisions.json`. Otherwise keep the source and log `manual follow-up`, naming each unmigrated entry.
 
 ### Idempotency
 
