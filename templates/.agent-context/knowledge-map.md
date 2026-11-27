@@ -10,7 +10,7 @@
 
 <!-- TODO: Populated during setup. Example:
 | Auth / Login     | `memory/auth.md`                  | `docs/auth-flow.md`           |
-| API Endpoints    | `memory/api.md`, `decisions.json` | `api/openapi.yaml`            |
+| API Endpoints    | `memory/api.md`, `decisions/` | `api/openapi.yaml`            |
 | DB Schema        | `memory/db.md`                    | `architecture/data-model.md`  |
 -->
 

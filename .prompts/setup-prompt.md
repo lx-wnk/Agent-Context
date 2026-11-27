@@ -285,9 +285,9 @@ This ensures both first-time setup and updates receive new template files introd
 
 After updating shared files, check project-owned files for known outdated patterns:
 
-| Pattern found in project-owned file     | Suggested update                                            |
-| --------------------------------------- | ----------------------------------------------------------- |
-| `memory/decisions.md` as routing target | Change to `decisions.json` (structured format since v0.2.0) |
+| Pattern found in project-owned file                         | Suggested update                                    |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `memory/decisions.md` or `decisions.json` as routing target | Change to `decisions/` (one JSON file per decision) |
 
 If any patterns are found, include them in the response as suggestions — never auto-fix project-owned files.
 
@@ -327,7 +327,7 @@ A `knowledge-map.md` pointer alone is **not enough** — a large design/spec/arc
 
 | What to extract from the doc                                              | Goes to                                                                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Architecture decision + rationale (ADRs, "we chose X because Y")          | `decisions.json`                                                                           |
+| Architecture decision + rationale (ADRs, "we chose X because Y")          | `decisions/<id>.json`                                                                      |
 | Hard invariant / gotcha / "must/never" constraint (determinism, security) | `memory/lessons.md` (`ttl:infinite` for architecture/security)                             |
 | A complex recurring subsystem (combat, economy, generation, auth)         | `memory/<domain>.md` stub: 3–8 lines of the non-obvious model + a pointer to the full spec |
 | Domain glossary / project-specific terminology                            | `memory/glossary.md`                                                                       |
@@ -459,7 +459,7 @@ If nothing is unresolved, skip this step. Never write `MIGRATION_CLEANUP: ran` h
 
 ## Step 4.6: Memory Layout Migration (UPDATE only)
 
-This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only. The step is idempotent — re-running on an already-migrated project is a no-op.
+This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only, `decisions.json` is split into one file per decision. The step is idempotent — re-running on an already-migrated project is a no-op.
 
 ### 4.6a: Retire `memory/log.md` if present
 
@@ -503,9 +503,19 @@ If `.gitignore` does not contain that marker, append this block with the Edit to
 ###< agent-context ###
 ```
 
+### 4.6d: Split `decisions.json` into one file per decision
+
+A single JSON array conflicts whenever two branches each add a decision. Decisions now live in `.agent-context/decisions/<id>.json`. If `.agent-context/decisions.json` does not exist, skip this substep.
+
+1. Read `.agent-context/decisions.json`. If it does not parse as a JSON array, leave it untouched, log `manual follow-up` and skip the rest of this substep.
+2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<kebab-case slug of decision>` — an `id` is a file name and must never contain a path.
+3. If `.agent-context/decisions/<id>.json` already exists, skip the entry. Otherwise write the entry there as one JSON object with every field and value unchanged (apart from a corrected `id`).
+4. Verify with `test -f` that a file exists for every entry of the array, and that `ls .agent-context/decisions/*.json | wc -l` is at least the number of entries.
+5. Only when step 4 holds, remove the source: `git rm -q .agent-context/decisions.json` if `git ls-files` lists it, else `rm -f .agent-context/decisions.json`. If step 4 fails, keep the source and log `manual follow-up`.
+
 ### Idempotency
 
-All three substeps are guarded by existence/tracking/marker checks — running this step twice produces no further changes. There is no separate marker file; the absence of `memory/log.md` (an archived copy under `memory/archive/` does not count), the untracked status of `memory/todo.md`, and the presence of the gitignore marker collectively encode "migration done".
+All four substeps are guarded by existence/tracking/marker checks — running this step twice produces no further changes. There is no separate marker file; the absence of `memory/log.md` (an archived copy under `memory/archive/` does not count), the untracked status of `memory/todo.md`, the presence of the gitignore marker and the absence of `decisions.json` collectively encode "migration done".
 
 ---
 
@@ -617,7 +627,7 @@ Build the discovery inventory first (see Phase S2 — **Discovery inventory**).
 
 Launch parallel subagents (same set as SETUP Phase S2 — **including Subagent 7: Project Specifics & Complexity**) to scan within the constraint set:
 
-- Existing `.agent-context/` (all layers, memory/, decisions.json, skills/)
+- Existing `.agent-context/` (all layers, memory/, decisions/, skills/)
 - Every built-in AI-doc path that exists (see **File Classification** — incl. other tools' configuration, which is read but never deleted)
 - All root-level `*.md` files
 - Any folder containing 3+ markdown or structured-data files
@@ -625,7 +635,7 @@ Launch parallel subagents (same set as SETUP Phase S2 — **including Subagent 7
 
 Check `.agent-context/setup-decisions.json` for existing decisions — skip sources with matching SHA256.
 
-For new or changed sources: apply Knowledge Decision Logic, including the **Distillation** step (extract invariants → `memory/lessons.md`, decisions → `decisions.json`, complex subsystems → `memory/<domain>.md`). In `INTERACTIVE_MODE=false`, follow the headless-decides policy — never leave a source in `⏳ review`. **An existing install with rich `docs/` but near-empty `memory/` is the signal that distillation never ran — backfill it now.**
+For new or changed sources: apply Knowledge Decision Logic, including the **Distillation** step (extract invariants → `memory/lessons.md`, decisions → `decisions/<id>.json`, complex subsystems → `memory/<domain>.md`). In `INTERACTIVE_MODE=false`, follow the headless-decides policy — never leave a source in `⏳ review`. **An existing install with rich `docs/` but near-empty `memory/` is the signal that distillation never ran — backfill it now.**
 
 ### 5b: Routing & Restructuring (additive-only)
 
@@ -639,7 +649,7 @@ Route facts to their targets — **additive only, never overwrite existing conte
 | Gotcha / lesson                                  | `memory/lessons.md`      | Append with today's date, `ttl:90d source:discovered conf:med`      |
 | Hard invariant (determinism, security, ordering) | `memory/lessons.md`      | Append with `ttl:infinite` — these don't go stale                   |
 | Complex subsystem summary                        | `memory/<domain>.md`     | Create stub (3–8 lines, non-obvious model + spec pointer) if absent |
-| Architecture decision                            | `decisions.json`         | Append to JSON array if id not present                              |
+| Architecture decision                            | `decisions/<id>.json`    | Create the file if it does not exist                                |
 | External knowledge pointer                       | `knowledge-map.md`       | Append row if source not already listed                             |
 
 Keyword check: search target file for 2–3 key terms from the fact. If found → skip. If not found → append.
@@ -650,7 +660,7 @@ Every appended memory entry about specific code carries `ref:<path>[,<path>]` (l
 
 For each fact/finding collected in 5a:
 
-1. Search for its 2–3 key terms in the knowledge files only: `.agent-context/layer*.md`, `.agent-context/memory/`, `.agent-context/skills/`, `.agent-context/decisions.json` and `.agent-context/knowledge-map.md`. The run artefacts (`setup.log`, `setup-plan.md`, `setup-output.md`, `setup-decisions.json`) do not count — a match there does not give the fact a home
+1. Search for its 2–3 key terms in the knowledge files only: `.agent-context/layer*.md`, `.agent-context/memory/`, `.agent-context/skills/`, `.agent-context/decisions/` and `.agent-context/knowledge-map.md`. The run artefacts (`setup.log`, `setup-plan.md`, `setup-output.md`, `setup-decisions.json`) do not count — a match there does not give the fact a home
 2. If no match found → list as missing
 3. If any facts are missing: in `INTERACTIVE_MODE=true`, report them to the user, do NOT commit — ask how to resolve; in `INTERACTIVE_MODE=false`, route each one now per **Plan-File Mode** (best-effort, non-destructive) and list any fact that still has no home in the summary
 4. If all facts are accounted for → proceed
@@ -664,7 +674,7 @@ Re-verify every Real-Doc row of `knowledge-map.md` (row-level edits only — nev
 1. For `.agent-context/setup-decisions.json` keep entries whose source file still exists — only remove entries pointing to deleted paths
 2. Scan all Real Docs currently in the repo (apply **Global Constraint: Knowledge Map Sources**)
 3. Compute fresh SHA256 for each source: `sha256sum <file>`
-4. In `knowledge-map.md`, update the rows whose source is a Real Doc (SHA256, Last Verified), append rows for Real Docs not listed yet, and drop rows whose source path no longer exists. Keep every row that points to `memory/`, `map.json`, `decisions.json`, or `skills/` — those come from discovery or were curated by hand
+4. In `knowledge-map.md`, update the rows whose source is a Real Doc (SHA256, Last Verified), append rows for Real Docs not listed yet, and drop rows whose source path no longer exists. Keep every row that points to `memory/`, `map.json`, `decisions/`, or `skills/` — those come from discovery or were curated by hand
 5. Ensure entries exist in `setup-decisions.json` for all currently-existing Real Docs; update SHA256 where changed
 6. Scan `.agent-context/skills/` and rebuild `skills/index.md` from what actually exists there
 
@@ -778,7 +788,7 @@ AGENTS.md                                PROJECT — customize freely
   budget.conf                            PROJECT — token-budget + memory-TTL config (never overwritten)
   knowledge-map.md                       PROJECT — maintained by agent, never recreate from template
   setup-decisions.json                   PROJECT — maintained by agent, never recreate from template
-  decisions.json                         PROJECT — structured decisions (auto-reviewed)
+  decisions/                            PROJECT — one JSON file per decision (auto-reviewed)
   layer1-bootstrap.md                    PROJECT — customize freely
   layer2-project-core.md                 PROJECT — customize freely
   layer3-guidebook.md                    PROJECT — customize freely
@@ -905,7 +915,7 @@ This subagent exists to capture what the others miss: **non-obvious peculiaritie
 - **Domain glossary** — project-specific terms a newcomer/agent wouldn't infer from code.
 - **Frequently-needed references** — the docs that will be opened again and again for a whole class of tasks.
 
-For each finding output: `{ "kind": "invariant|decision|subsystem|glossary|reference", "summary": "<1-2 lines, non-obvious only>", "source": "<doc path>", "target": "memory/lessons.md|decisions.json|memory/<domain>.md|memory/glossary.md|skills/<name>/SKILL.md" }`.
+For each finding output: `{ "kind": "invariant|decision|subsystem|glossary|reference", "summary": "<1-2 lines, non-obvious only>", "source": "<doc path>", "target": "memory/lessons.md|decisions/<id>.json|memory/<domain>.md|memory/glossary.md|skills/<name>/SKILL.md" }`.
 
 Apply the **discoverability filter**: skip anything an agent could read straight from the code. Only capture what must be told. These findings feed the **Distillation** step — they are the primary mechanism for getting Besonderheiten and complex topics into task-routed memory.
 
@@ -920,7 +930,7 @@ Collect all subagent outputs. Document each finding with its target layer:
 | Conventions, CI, testing           | `layer2-project-core.md`          |
 | Skills, task routing               | `layer3-guidebook.md`             |
 | Invariant / gotcha (Subagent 7)    | `memory/lessons.md`               |
-| Architecture decision (Subagent 7) | `decisions.json`                  |
+| Architecture decision (Subagent 7) | `decisions/<id>.json`             |
 | Complex subsystem (Subagent 7)     | `memory/<domain>.md` (or skill)   |
 | Glossary term (Subagent 7)         | `memory/glossary.md`              |
 | Existing doc content               | Input for Phase S3 classification |
@@ -1036,7 +1046,7 @@ For existing documentation found in Phase S2, route surviving content:
 | Project term / jargon       | `memory/glossary.md`                   |
 | User/team info              | `memory/user.md` or `memory/people.md` |
 | Agent behavior preference   | `memory/preferences.md`                |
-| Architecture decision       | `decisions.json`                       |
+| Architecture decision       | `decisions/<id>.json`                  |
 
 Each fact in exactly ONE place. No duplicates.
 
@@ -1154,5 +1164,5 @@ If anything didn't go as expected, resume this session with:
 - **Ask or decide, never guess silently:** If information cannot be auto-detected, ask the user in `INTERACTIVE_MODE=true`; in `INTERACTIVE_MODE=false`, decide per **Plan-File Mode** and record the decision (Step 0)
 - **One fact, one place:** No duplication across files
 - **No over-engineering:** Skip skills if total content < ~200 lines, skip memory stubs if domain < ~30 lines
-- **Preserve knowledge:** Nothing gets deleted — it gets routed, filtered, or promoted to code. The only removals are committed, unmodified legacy Agent-Context artefacts (Step 4.5c) and a tracked `memory/log.md` (Step 4.6a), both recoverable from git; other tools' configuration is never deleted or emptied
+- **Preserve knowledge:** Nothing gets deleted — it gets routed, filtered, or promoted to code. The only removals are committed, unmodified legacy Agent-Context artefacts (Step 4.5c) and a tracked `memory/log.md` (Step 4.6a), both recoverable from git, and `decisions.json` once every entry has its own file (Step 4.6d); other tools' configuration is never deleted or emptied
 - **Audit before overwrite:** Always run Phase S3.5 before overwriting shared files in existing projects — the new shared files are generic and will silently drop project-specific workflow rules

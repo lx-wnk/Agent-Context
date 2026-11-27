@@ -32,7 +32,7 @@
 | Domain-specific fact        | `memory/<domain>.md`                                                                                                                                                                                                                                            |
 | Heavy reference (>30 lines) | `skills/<name>/SKILL.md`                                                                                                                                                                                                                                        |
 | Gotcha / lesson (any repo)  | `memory/lessons.md` in the repo owning the code (tag new entries `ttl:90d source:discovered conf:med`); API contracts in the canonical repo, siblings point via `knowledge-map.md`; owning repo not checked out → `memory-maintenance.md` (Cross-Repo Fallback) |
-| Architecture decision       | `decisions.json` (required: `id`, `date`, `decision`, `reasoning`, `scope`, `weight`, `reviewDate`)                                                                                                                                                             |
+| Architecture decision       | `decisions/<id>.json`, one file per decision, `id` = `<date>-<kebab-slug>` (required: `id`, `date`, `decision`, `reasoning`, `scope`, `weight`, `reviewDate`)                                                                                                   |
 | External knowledge pointer  | `knowledge-map.md` (add row to Knowledge Sources + Task Routing)                                                                                                                                                                                                |
 | User profile detail         | `memory/user.md`                                                                                                                                                                                                                                                |
 | Agent behavior preference   | `memory/preferences.md`                                                                                                                                                                                                                                         |
@@ -49,7 +49,7 @@ Save immediately when ANY of the following occurs:
 - **User correction** → update `memory/lessons.md` with the pattern, what went wrong and its cause: missing instruction, conflicting instructions, instruction present but not followed, or wrong assumption
 - **User preference** → update `memory/preferences.md`
 - **Self-discovered insight or technical discovery** (unexpected behavior, gotcha, undocumented API quirk, non-obvious format found during debugging or research) → update `memory/lessons.md` or relevant domain file
-- **Architecture or design decision** made or confirmed → update `decisions.json`
+- **Architecture or design decision** made or confirmed → write `decisions/<id>.json`
 - **New personal or team info** emerges → update `memory/user.md` or `memory/people.md`
 
 ### When in Doubt, Save

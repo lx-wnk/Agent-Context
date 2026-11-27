@@ -4,6 +4,14 @@ All notable changes to this project will be documented here. Format loosely foll
 
 ## [Unreleased]
 
+### Changed
+
+- **Decisions are one file each** — a decision is `.agent-context/decisions/<id>.json` instead of an entry in the `decisions.json` array, so two branches that each record a decision no longer conflict. The `id` (`<date>-<kebab-slug>`) is the file name; search with `grep` over the directory and read only the hits. The update splits an existing `decisions.json` (Step 4.6d): it writes one file per entry, checks that every entry has its file, then removes the array. The decision review reads the directory and edits or deletes single files.
+
+### Upgrade note
+
+Layer 3 and `knowledge-map.md` are project-owned, so an update only reports rows that still route to `decisions.json`. Change them to `decisions/` yourself. Run updates on your trunk branch as their own pull request: an update rewrites every shared file, and two branches that each update conflict in all of them.
+
 ## [0.11.0] - 2026-11-20
 
 ### Added

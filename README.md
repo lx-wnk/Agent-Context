@@ -60,6 +60,8 @@ Line counts are for the shipped files and templates before discovery fills them 
 
 Updates run on demand: re-run the install one-liner. `install.sh` resolves the latest release via the GitHub Releases API, exits early if that version is already installed, and otherwise downloads that release and replaces the shared files. The setup agent then detects UPDATE mode and re-syncs project knowledge only for documentation sources that changed since the last run (`--force` re-scans everything). Project-owned files are never overwritten.
 
+Run updates on your trunk branch and merge them as their own pull request. An update rewrites every shared file, so two feature branches that each update will conflict in all of them. If that happens, take either side and re-run the installer.
+
 See a fully installed project in [example.md](example.md).
 
 ## Scope
