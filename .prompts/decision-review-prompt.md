@@ -7,6 +7,7 @@
 
 To enable automatic daily reviews, run `/schedule` and create a daily trigger that executes this prompt.
 Recommended schedule: daily at 8:00 AM. You can also run this prompt manually at any time.
+The review edits, moves and deletes files. Where the default branch is protected — by a branch rule or an edit guard — run it on its own branch and merge the result as a pull request.
 
 ## Your Task
 
@@ -76,13 +77,13 @@ Filter for entries where `reviewDate <= today`. For each expired entry, determin
 
 ### For each action:
 
-**Graduate:** Append a formatted entry to `.agent-context/memory/lessons.md`:
+**Graduate:** Write `.agent-context/memory/lessons/<id>.md` — the decision's `id` is the file name — with this one line:
 
 ```
 - **[{scope}]** {decision} — {reasoning} ({date}) ttl:infinite source:decision conf:high
 ```
 
-Keep `({date})` in exactly this form and the `ttl:infinite` tag: `memory-prune.sh` reads the entry date from `(YYYY-MM-DD)` and would otherwise archive the graduated decision under the `lessons.md` default TTL.
+Keep `({date})` in exactly this form and the `ttl:infinite` tag: without it the memory review archives the graduated decision under the default TTL for lessons. If the lesson file already exists, leave both files untouched and list the decision under "Invalid Entries".
 
 Then delete the decision's file.
 

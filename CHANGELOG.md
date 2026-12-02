@@ -8,9 +8,16 @@ All notable changes to this project will be documented here. Format loosely foll
 
 - **Decisions are one file each** — a decision is `.agent-context/decisions/<id>.json` instead of an entry in the `decisions.json` array, so two branches that each record a decision no longer conflict. The `id` (`<date>-<kebab-slug>`) is the file name; search with `grep` over the directory and read only the hits. The update splits an existing `decisions.json` (Step 4.6d): it writes one file per entry, checks that every entry has its file, then removes the array. The decision review reads the directory and edits or deletes single files.
 
+- **Lessons are one file each** — a lesson is `.agent-context/memory/lessons/<date>-<slug>.md` instead of a line appended to `memory/lessons.md`, so two branches that each record a lesson no longer conflict. The scope takes several values (`**[cart,checkout]**`), each a domain name from `memory/` or `general`. Agents no longer read every lesson at session start: before a code change they search the directory for the paths they touch, then for the scope, and read all lessons when an unknown area gives no hit. The update splits an existing `lessons.md` (Step 4.6e) and removes it once every entry has its file.
+- **The memory review archives** — it moves expired lesson files to `memory/archive/lessons/` and other expired entries to `memory/archive/<ISO-week>.md`, corrects lesson scopes that name no domain, and holds the shared TTL defaults. Both review prompts say to run on a branch where the default branch is protected.
+
+### Removed
+
+- **`memory-prune.sh`** — the memory review does the archiving. The update deletes the script from `.agent-context/bin/`. Date arithmetic is now done by the agent, not by a script; read the review's result before merging it.
+
 ### Upgrade note
 
-Layer 3 and `knowledge-map.md` are project-owned, so an update only reports rows that still route to `decisions.json`. Change them to `decisions/` yourself. Run updates on your trunk branch as their own pull request: an update rewrites every shared file, and two branches that each update conflict in all of them.
+Layer 3 and `knowledge-map.md` are project-owned, so an update only reports rows that still route to `decisions.json` or `memory/lessons.md`. Change them to `decisions/` and `memory/lessons/` yourself, and remove `.agent-context/memory/lessons.md` from `SESSION_START_FILES` in `budget.conf`. A scheduled job that called `memory-prune.sh` must run the memory review instead. Run updates on your trunk branch as their own pull request: an update rewrites every shared file, and two branches that each update conflict in all of them.
 
 ## [0.11.0] - 2026-11-20
 

@@ -6,20 +6,22 @@
 
 To enable automatic monthly reviews, run `/schedule` and create a monthly trigger that executes this prompt.
 Recommended schedule: 1st of each month at 9:00 AM. You can also run this prompt manually at any time.
+The review edits, moves and deletes files. Where the default branch is protected — by a branch rule or an edit guard — run it on its own branch and merge the result as a pull request.
 In Claude Code, `/doctor prompt-audit` complements this review: it checks instruction files (not memory) for stale references and contradictions.
 
 ## Your Task
 
-Review all memory files in `.agent-context/memory/` for staleness, duplicates, and graduation candidates.
+Review all memory files in `.agent-context/memory/` for staleness, duplicates, and graduation candidates, and archive what has expired.
 Report errors as they occur; output the final summary at the end.
 
 ## Step 1: Inventory
 
-1. List all files in `.agent-context/memory/` (including sub-files in expanded domain directories like `memory/<domain>/`)
+1. List all files in `.agent-context/memory/` (including sub-files in expanded domain directories like `memory/<domain>/`). Skip every `archive/` directory, `index.md` and `todo.md`. Each file in `memory/lessons/` holds one lesson.
 2. If `.agent-context/memory/` does not exist, return `ok: false` with an error explaining the directory is missing.
 3. For each file, count non-comment lines and extract all entries with dates
 4. If any file cannot be read, include it in the summary under an "Errors" section rather than silently skipping it.
 5. Determine today's date
+6. If `.agent-context/memory/lessons.md` still exists, list it under "Errors" with "Legacy lessons.md found — re-run the Agent-Context update to split it into memory/lessons/", and review its entries like any other file.
 
 ## Step 1b: Cross-Repo Relocation
 
@@ -27,8 +29,17 @@ Entries tagged `owner:<repo>` were parked here because the repo that owns them w
 
 1. Collect every entry with an `owner:` tag across the memory files.
 2. Look up `<repo>` under "Sibling Repos" in `.agent-context/layer1-bootstrap.md` and resolve its path relative to this repo.
-3. **Path exists** → append the entry to `<path>/.agent-context/memory/lessons.md` without the `owner:` tag (keep date, `ttl:`, `source:`, `conf:`), then remove it here. If that file does not exist, leave the entry parked and report it — never create another repo's memory layout.
+3. **Path exists** → move the lesson file to `<path>/.agent-context/memory/lessons/` and drop the `owner:` tag (keep date, `ttl:`, `source:`, `conf:`). If that directory does not exist or already holds a file of that name, leave the entry parked and report it — never create another repo's memory layout, never overwrite a file.
 4. **Name not listed or path missing** → leave the entry parked and list it under "Parked cross-repo entries".
+
+## Step 1c: Lesson Scope Check
+
+The scope in `**[scope[,scope]]**` is how a lesson is found, so it must name something that exists.
+
+1. Build the list of valid scopes: `general`, plus the name of every domain in `.agent-context/memory/` — each `<domain>.md` and each `<domain>/` directory, without `index.md`, `todo.md`, `glossary.md`, `people.md`, `preferences.md`, `user.md`, `lessons/`, `archive/` and `map/`.
+2. For each file in `memory/lessons/`, compare every scope with the list.
+3. An unknown scope whose `ref:` paths or text point at exactly one valid scope → replace it in the file and count it as **scope corrected**. Otherwise leave it and flag it as **unknown scope** — do not guess.
+4. A file whose content is not one entry line (plus indented continuation lines), or whose name does not match `^[a-z0-9][a-z0-9-]*\.md$` → flag as **malformed lesson** and leave it untouched.
 
 ## Step 2: Staleness Check
 
@@ -43,7 +54,12 @@ For each memory entry that has a date (format `YYYY-MM-DD`):
 | `ttl:Nd` (e.g., `ttl:90d`) | Flag as **stale** when (date + 0.75×N days) < today; flag as **archive candidate** when (date + N days) < today |
 | No TTL present             | Use the file's default TTL as `N` in the rule above; a file without a default never expires                     |
 
-The default TTL per file is the one `memory-prune.sh` applies — do not assume a value of your own: `MEMORY_TTL_DEFAULTS` in `.agent-context/budget.conf` first, then the shipped `SHARED_TTL_DEFAULTS` table in `.agent-context/bin/memory-prune.sh`. Read both before this step.
+The default TTL per file — do not assume a value of your own. A key in `MEMORY_TTL_DEFAULTS` in `.agent-context/budget.conf` wins (`*` there is a catch-all); read that file before this step. Otherwise this table applies, and a file it does not list has no default:
+
+| Key (file basename, at any depth)                       | Default    |
+| ------------------------------------------------------- | ---------- |
+| `lessons.md` — every file in `memory/lessons/`          | `90d`      |
+| `glossary.md`, `preferences.md`, `people.md`, `user.md` | `infinite` |
 
 3. Entries without dates: flag as **undated** in summary (suggest adding date + TTL).
 
@@ -57,6 +73,15 @@ For each entry with a `ref:` tag, run `git log -1 --format=%cs -- <path>` for ev
 
 Entries without `ref:` whose text names a file path, class or function in this repo → flag as **unanchored** (suggest adding `ref:`).
 
+## Step 2c: Archive Expired Entries
+
+Archive every **archive candidate** from Step 2. Archiving moves an entry; it never deletes one.
+
+- A file in `memory/lessons/` → move it to `memory/archive/lessons/` under the same name (`git mv` when the file is tracked). If the archive already holds that name, leave the file and report it.
+- An entry in any other memory file → append its lines unchanged to `memory/archive/<ISO-week>.md` (e.g. `2026-W49.md`) under a `## <source file>` heading, then remove them from the source file.
+
+Afterwards confirm that each archived entry exists in the archive and no longer in its source. If a check fails, return `ok: false` and name the entry.
+
 ## Step 3: Duplicate Detection
 
 Scan across all memory files for semantically duplicate information:
@@ -69,7 +94,7 @@ Flag duplicates in summary. If the codebase grep cannot be performed (wrong dire
 
 ## Step 4: Graduation Candidates
 
-Identify lessons in `memory/lessons.md` that should be promoted to `layer2-project-core.md`:
+Identify lessons in `memory/lessons/` that should be promoted to `layer2-project-core.md`:
 
 A lesson is a graduation candidate if:
 
@@ -93,7 +118,8 @@ Return `ok: true` with a summary (adapt counts to include expanded domain sub-fi
 
 ```
 Memory Review: {total_files} files, {total_entries} entries
-- {fresh} fresh, {stale} stale, {archive} archive candidates
+- {fresh} fresh, {stale} stale, {archived} archived
+- {scope_corrected} scopes corrected, {unknown_scope} unknown scopes
 - {undated} entries without dates
 - {drifted} drifted, {broken} broken refs, {unanchored} unanchored
 - {duplicates} potential duplicates
@@ -110,14 +136,14 @@ If any items need attention, list them:
 - `memory/commands.md`: "Docker port 8080 for API" (2025-11-15)
 
 ### Drifted
-- `memory/lessons.md`: "[api] Retry only on 503" (2026-03-02) — `src/http/client.ts` changed 2026-05-14
+- `memory/lessons/2026-03-02-retry-only-on-503.md`: "[api] Retry only on 503" (2026-03-02) — `src/http/client.ts` changed 2026-05-14
 
 ### Graduation Candidates
-- `memory/lessons.md`: "[testing] Always seed the database before integration tests" — consider promoting to layer2
+- `memory/lessons/2026-01-10-always-seed-the-database.md`: "[testing] Always seed the database before integration tests" — consider promoting to layer2
 
 ### Duplicates
 - "PHP 8.2 minimum" appears in both `memory/architecture.md` and `layer1-bootstrap.md`
 
 ### Parked cross-repo entries
-- `memory/lessons.md`: "[api] Order list pages from 0" — owner `backend`, not listed under Sibling Repos
+- `memory/lessons/2026-09-28-order-list-pages-from-0.md`: "[api] Order list pages from 0" — owner `backend`, not listed under Sibling Repos
 ```

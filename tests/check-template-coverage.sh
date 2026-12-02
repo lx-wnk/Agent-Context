@@ -128,3 +128,11 @@ fi
   exit 1
 }
 echo "PASS: no installed file routes to decisions.json."
+
+# `lessons.md=` is the TTL key in budget.conf, not a path.
+if grep -rnE 'lessons\.md' "$REPO_ROOT/context" "$TEMPLATES_DIR" | grep -v 'budget\.conf:'; then
+  echo "FAIL: the lines above still point at lessons.md; lessons live in memory/lessons/<date>-<slug>.md."
+  exit 1
+fi
+[ ! -e "$TEMPLATES_DIR/.agent-context/memory/lessons.md" ] || { echo "FAIL: templates still ship memory/lessons.md."; exit 1; }
+echo "PASS: no installed file routes to lessons.md."

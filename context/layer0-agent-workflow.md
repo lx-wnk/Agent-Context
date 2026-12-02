@@ -20,23 +20,23 @@
 ### Memory Decay
 
 - Dated entries expire when `today > date + ttl`; `ttl:infinite` never expires (architecture/security)
-- Dated entries without a `ttl:` fall back to a per-file default (`lessons.md` 90d; `glossary.md`, `preferences.md`, `people.md`, `user.md` infinite) — override per project in `.agent-context/budget.conf` via `MEMORY_TTL_DEFAULTS`
-- Archive expired entries (never delete): `bash .agent-context/bin/memory-prune.sh` (dry-run) then `--apply` → moves them to `memory/archive/<ISO-week>.md`
+- Dated entries without a `ttl:` fall back to a per-file default (`memory/lessons/` 90d; `glossary.md`, `preferences.md`, `people.md`, `user.md` infinite) — override per project in `.agent-context/budget.conf` via `MEMORY_TTL_DEFAULTS`
+- The memory review (`.agent-context/memory-review-prompt.md`) archives expired entries, never deletes them: a lesson file moves to `memory/archive/lessons/`, any other entry to `memory/archive/<ISO-week>.md`
 
 ## Routing New Knowledge
 
-| Type                        | Target                                                                                                                                                                                                                                                          |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project-wide convention     | `layer2-project-core.md`                                                                                                                                                                                                                                        |
-| Project term / jargon       | `memory/glossary.md` (one line per term; only terms the code does not explain)                                                                                                                                                                                  |
-| Domain-specific fact        | `memory/<domain>.md`                                                                                                                                                                                                                                            |
-| Heavy reference (>30 lines) | `skills/<name>/SKILL.md`                                                                                                                                                                                                                                        |
-| Gotcha / lesson (any repo)  | `memory/lessons.md` in the repo owning the code (tag new entries `ttl:90d source:discovered conf:med`); API contracts in the canonical repo, siblings point via `knowledge-map.md`; owning repo not checked out → `memory-maintenance.md` (Cross-Repo Fallback) |
-| Architecture decision       | `decisions/<id>.json`, one file per decision, `id` = `<date>-<kebab-slug>` (required: `id`, `date`, `decision`, `reasoning`, `scope`, `weight`, `reviewDate`)                                                                                                   |
-| External knowledge pointer  | `knowledge-map.md` (add row to Knowledge Sources + Task Routing)                                                                                                                                                                                                |
-| User profile detail         | `memory/user.md`                                                                                                                                                                                                                                                |
-| Agent behavior preference   | `memory/preferences.md`                                                                                                                                                                                                                                         |
-| Team member / stakeholder   | `memory/people.md`                                                                                                                                                                                                                                              |
+| Type                        | Target                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project-wide convention     | `layer2-project-core.md`                                                                                                                                                                                                                                                                                                                                                                                    |
+| Project term / jargon       | `memory/glossary.md` (one line per term; only terms the code does not explain)                                                                                                                                                                                                                                                                                                                              |
+| Domain-specific fact        | `memory/<domain>.md`                                                                                                                                                                                                                                                                                                                                                                                        |
+| Heavy reference (>30 lines) | `skills/<name>/SKILL.md`                                                                                                                                                                                                                                                                                                                                                                                    |
+| Gotcha / lesson (any repo)  | `memory/lessons/<date>-<kebab-slug>.md` in the repo owning the code — one file per lesson, never overwrite one: `- **[scope[,scope]]** lesson (date) ttl:90d source:discovered conf:med`; every scope is a domain name from `memory/` or `general`; API contracts in the canonical repo, siblings point via `knowledge-map.md`; owning repo not checked out → `memory-maintenance.md` (Cross-Repo Fallback) |
+| Architecture decision       | `decisions/<id>.json`, one file per decision, `id` = `<date>-<kebab-slug>` (required: `id`, `date`, `decision`, `reasoning`, `scope`, `weight`, `reviewDate`)                                                                                                                                                                                                                                               |
+| External knowledge pointer  | `knowledge-map.md` (add row to Knowledge Sources + Task Routing)                                                                                                                                                                                                                                                                                                                                            |
+| User profile detail         | `memory/user.md`                                                                                                                                                                                                                                                                                                                                                                                            |
+| Agent behavior preference   | `memory/preferences.md`                                                                                                                                                                                                                                                                                                                                                                                     |
+| Team member / stakeholder   | `memory/people.md`                                                                                                                                                                                                                                                                                                                                                                                          |
 
 ## Self-Improvement Loop
 
@@ -46,9 +46,9 @@
 
 Save immediately when ANY of the following occurs:
 
-- **User correction** → update `memory/lessons.md` with the pattern, what went wrong and its cause: missing instruction, conflicting instructions, instruction present but not followed, or wrong assumption
+- **User correction** → write a lesson file with the pattern, what went wrong and its cause: missing instruction, conflicting instructions, instruction present but not followed, or wrong assumption
 - **User preference** → update `memory/preferences.md`
-- **Self-discovered insight or technical discovery** (unexpected behavior, gotcha, undocumented API quirk, non-obvious format found during debugging or research) → update `memory/lessons.md` or relevant domain file
+- **Self-discovered insight or technical discovery** (unexpected behavior, gotcha, undocumented API quirk, non-obvious format found during debugging or research) → write a lesson file or update the relevant domain file
 - **Architecture or design decision** made or confirmed → write `decisions/<id>.json`
 - **New personal or team info** emerges → update `memory/user.md` or `memory/people.md`
 
@@ -58,8 +58,9 @@ If you're unsure whether something is worth saving, ask: "Would a future session
 
 ### Session Routine
 
-- **Session start**: read `memory/lessons.md` + `memory/preferences.md`; if `memory/todo.md` exists (local-only, gitignored), read it for the active task plan
+- **Session start**: read `memory/preferences.md`; if `memory/todo.md` exists (local-only, gitignored), read it for the active task plan
 - **During session**: triggers are handled inline (see directive above)
+- **Before changing code**: `grep -l` the files in `memory/lessons/` for each path you will touch, then for the scope of the task, and read the hits; no hit in an area you do not know → read every lesson
 - **Before acting on an entry with `ref:`**: run `git log -1 --format=%cs -- <path>` per path; a path that is gone or changed after the entry date → re-verify the entry against the code first, then re-date it or archive it
 - **Session end**: review whether any triggers fired but were missed and persist them. Cross-session activity history lives in Git history and external session logs (e.g., Obsidian) — not in repo memory
 - **After 3+ memory updates**: scan for contradictions with existing entries before closing

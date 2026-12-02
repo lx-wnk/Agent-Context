@@ -15,7 +15,7 @@ Route information to the most specific level possible:
 | General philosophy          | `layer2-project-core.md` |
 | Domain convention           | `memory/<domain>.md`     |
 | Heavy reference (>30 lines) | `skills/<reference>.md`  |
-| Gotcha / lesson             | `memory/lessons.md`      |
+| Gotcha / lesson             | `memory/lessons/`        |
 
 A PHP convention loaded during a CSS fix is wasted context.
 
@@ -29,4 +29,4 @@ Updates are not file patches, but they are not full rescans either. SETUP and `-
 
 ## 5. Self-maintaining knowledge map
 
-`knowledge-map.md` is the single routing index for all project knowledge — both internal (agent-context) and external (docs, architecture files, API specs). Agents update it when sources change, the same way they update `lessons.md`. The map always reflects current project reality.
+`knowledge-map.md` is the single routing index for all project knowledge — both internal (agent-context) and external (docs, architecture files, API specs). Agents update it when sources change, the same way they record lessons. The map always reflects current project reality.

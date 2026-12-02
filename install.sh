@@ -331,7 +331,7 @@ register_hooks() {
 # source $1 still ships is kept: an older release installed by this installer still references it.
 remove_retired_shared_files() {
     local source_root="$1"
-    local retired=(check-token-budget.sh check-map-budget.sh discovery-digest.sh measure-baseline.sh setup-steps.sh)
+    local retired=(check-token-budget.sh check-map-budget.sh discovery-digest.sh measure-baseline.sh setup-steps.sh memory-prune.sh)
     local name path
     for name in "${retired[@]}"; do
         [ -e "$source_root/context/bin/$name" ] && continue

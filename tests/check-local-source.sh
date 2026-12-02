@@ -38,7 +38,7 @@ cp -R "$REPO_ROOT/.prompts" "$REPO_ROOT/context" "$REPO_ROOT/templates" "$REPO_R
 awk '/^\| `context\/bin\/(check-token-budget|discovery-digest|setup-steps|check-map-budget|measure-baseline)\.sh`/{next} {print}' \
     "$REPO_ROOT/.prompts/setup-prompt.md" > "$SRC_NL/.prompts/setup-prompt.md.tmp"
 mv "$SRC_NL/.prompts/setup-prompt.md.tmp" "$SRC_NL/.prompts/setup-prompt.md"
-RETIRED_SCRIPTS="check-token-budget.sh check-map-budget.sh discovery-digest.sh measure-baseline.sh setup-steps.sh"
+RETIRED_SCRIPTS="check-token-budget.sh check-map-budget.sh discovery-digest.sh measure-baseline.sh setup-steps.sh memory-prune.sh"
 export TARBALL TARBALL_LOG
 TARBALL="$FIX/release.tar.gz"
 tar -czf "$TARBALL" -C "$FIX" Agent-Context-2.0.0
@@ -391,7 +391,7 @@ while IFS="$(printf '\t')" read -r src dst; do
 done <<EOF
 $(shared_rows)
 EOF
-[ -z "$diffs20" ] && pass "every still-shared file matches its source; the five retired ones are removed" \
+[ -z "$diffs20" ] && pass "every still-shared file matches its source; the retired ones are removed" \
     || fail "shared files identical / retired removed" "$diffs20"
 [ -x "$TGT/.agent-context/hooks/lib.sh" ] && [ -x "$TGT/.agent-context/bin/conf-read.sh" ] \
     && pass "shipped scripts are executable" || fail "chmod +x" "bin/ or hooks/ script not executable"
@@ -569,7 +569,7 @@ alive30=no
     && pass "TERM kills the agent, keeps setup.log and exits 130" || fail "TERM trap" "rc=$rc30 agent alive=$alive30"
 
 # 31. Shared scripts retired from the download table: leftovers from an old install are removed on
-#     update, a sibling and the still-shared memory-prune.sh are untouched, a symlink at a retired
+#     update, a sibling and the still-shared conf-read.sh are untouched, a symlink at a retired
 #     path is removed as a link without following it, and the headless allowlist drops the three
 #     entries for the scripts it no longer needs to run.
 TGT=$(mk_tmp)
@@ -585,11 +585,11 @@ missing31=""
 for r in $RETIRED_SCRIPTS; do
     [ -e "$TGT/.agent-context/bin/$r" ] && missing31="$missing31 $r"
 done
-[ -z "$missing31" ] && pass "all five retired scripts are removed" || fail "retired scripts removed" "still present:$missing31"
+[ -z "$missing31" ] && pass "all retired scripts are removed" || fail "retired scripts removed" "still present:$missing31"
 [ "$(cat "$TGT/.agent-context/bin/my-tool.sh" 2>/dev/null)" = "keep" ] \
     && pass "an unrelated bin script is left alone" || fail "unrelated bin script untouched" "changed or missing"
-[ -f "$TGT/.agent-context/bin/memory-prune.sh" ] \
-    && pass "the still-shared memory-prune.sh is installed" || fail "memory-prune.sh present" "missing"
+[ -f "$TGT/.agent-context/bin/conf-read.sh" ] \
+    && pass "the still-shared conf-read.sh is installed" || fail "conf-read.sh present" "missing"
 [ "$(cat "$OUTSIDE31")" = "outside" ] \
     && pass "a retired symlink's target is left untouched" || fail "symlink target untouched" "$(cat "$OUTSIDE31" 2>&1)"
 printf '%s' "$OUT" | grep -qF "Removed retired .agent-context/bin/setup-steps.sh" \

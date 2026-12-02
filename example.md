@@ -31,7 +31,7 @@ AGENTS.md                       ← project-owned entry point
   budget.conf                   ← token-budget config (project-owned)
   memory/
     index.md
-    lessons.md
+    lessons/
     people.md
     preferences.md
     user.md
@@ -133,9 +133,9 @@ Quick facts about dev infrastructure, pointing to `skills/infrastructure.md` for
 commands, QA verification (`composer run check`), CI pipeline (GitHub Actions), and Docker services (MySQL 3306,
 Elasticsearch 9200, Admin 8080).
 
-### `memory/lessons.md`
+### `memory/lessons/`
 
-Four hard-won gotchas: (1) Translation fallback — system-default language must have a translation row or fields appear
+Four hard-won gotchas, one file each: (1) Translation fallback — system-default language must have a translation row or fields appear
 empty. (2) Entity indexer ordering — indexers run in registration order, dependencies require correct sequence. (3)
 Admin hot reload — requires full build script, watcher alone doesn't suffice. (4) Migration patterns — `update()` for
 additive changes (always runs), `updateDestructive()` for breaking changes (requires explicit flag).
