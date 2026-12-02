@@ -72,7 +72,7 @@ echo
 #   - templates/.agent-context/skills/index.md
 #   - templates/.agent-context/knowledge-map.md
 #
-# decisions.json and memory/* are intentionally excluded.
+# memory/* is intentionally excluded.
 
 uncovered=0
 
@@ -113,3 +113,18 @@ if [ "$uncovered" -eq 1 ]; then
 fi
 
 echo "PASS: all core template files are covered by the critical list in install.sh."
+echo
+
+# ---------------------------------------------------------------------------
+# 4. Decisions live in decisions/<id>.json — no installed file may route to the old array
+# ---------------------------------------------------------------------------
+# setup-decisions.json is a different file; the two prompts name decisions.json only to migrate it.
+if grep -rnE '(^|[^-])decisions\.json' "$REPO_ROOT/context" "$TEMPLATES_DIR"; then
+  echo "FAIL: the lines above still point at decisions.json; decisions live in decisions/<id>.json."
+  exit 1
+fi
+[ ! -e "$TEMPLATES_DIR/.agent-context/decisions.json" ] || {
+  echo "FAIL: templates/.agent-context/decisions.json must not ship; it would recreate the array."
+  exit 1
+}
+echo "PASS: no installed file routes to decisions.json."

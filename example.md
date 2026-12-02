@@ -25,7 +25,7 @@ AGENTS.md                       ← project-owned entry point
   layer1-bootstrap.md           ← project-owned
   layer2-project-core.md        ← project-owned
   layer3-guidebook.md           ← project-owned
-  decisions.json                ← structured decisions (JSON)
+  decisions/                   ← one JSON file per decision
   knowledge-map.md              ← knowledge pointer index
   hooks.conf                    ← hook toggles (project-owned)
   budget.conf                   ← token-budget config (project-owned)
@@ -121,9 +121,9 @@ Quick facts about DAL usage, pointing to `skills/dal-reference.md` for the full 
 EntityDefinition and EntityRepository (never raw SQL), translation fallback mechanism, version-aware writes with
 `context.createVersionContext()`, EntityWrittenEvent timing, and entity indexer registration order.
 
-### `decisions.json`
+### `decisions/`
 
-Three key architectural decisions with rationale: (1) Custom DAL over Doctrine — e-commerce needs optimized read paths
+Three key architectural decisions with rationale, one file each: (1) Custom DAL over Doctrine — e-commerce needs optimized read paths
 with pre-computed aggregations that don't fit Doctrine's unit-of-work. (2) Domain-first module organization — business
 domains own their entities, services, and routes. (3) Meteor Component Library for admin UI consistency.
 

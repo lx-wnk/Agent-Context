@@ -17,7 +17,7 @@ Skip files that are empty or contain only comments.
 
 <!-- TODO: Add your project's task-routing rules. Examples:
 | Cart / checkout  | `memory/cart.md`, `skills/payment-flow.md` |
-| API endpoints    | `memory/api.md`, `decisions.json`          |
+| API endpoints    | `memory/api.md`, `decisions/`              |
 | Frontend styling | `memory/design-tokens.md`                  |
 
 Note: When a domain stub grows beyond 15 lines, it expands into a directory.
@@ -40,7 +40,7 @@ External knowledge sources and task-based routing to project docs, architecture 
 
 ## Memory Files
 
-Catalog (file → purpose → when to load) lives in `memory/index.md`. Architectural decisions: `decisions.json`.
+Catalog (file → purpose → when to load) lives in `memory/index.md`. Architectural decisions: `decisions/` (one file each — search with grep, read the hits).
 
 ## Save As You Go (Not After)
 

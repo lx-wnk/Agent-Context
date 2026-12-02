@@ -33,7 +33,7 @@ Paste [`.prompts/setup-prompt.md`](../.prompts/setup-prompt.md) into Claude Code
 1. Downloads the latest release from the GitHub Releases API
 2. Copies **shared files** from `context/` → `.agent-context/` (overwritable)
 3. Creates **project-owned files** from `templates/` → `AGENTS.md`, layers 1-3, memory stubs (never overwritten)
-4. Discovers your tech stack and fills in the TODO placeholders — and **distills** the non-obvious gold from your docs (hard invariants, architecture decisions, complex subsystems) into `memory/`, `decisions.json`, and skills, so it loads by task routing rather than sitting unread. A discovery inventory (manifests, services, every doc with its line count) orients the scan so no doc is missed. Memory stubs that stay empty after setup are expected — runtime-accumulated knowledge (lessons, preferences) fills as you work.
+4. Discovers your tech stack and fills in the TODO placeholders — and **distills** the non-obvious gold from your docs (hard invariants, architecture decisions, complex subsystems) into `memory/`, `decisions/`, and skills, so it loads by task routing rather than sitting unread. A discovery inventory (manifests, services, every doc with its line count) orients the scan so no doc is missed. Memory stubs that stay empty after setup are expected — runtime-accumulated knowledge (lessons, preferences) fills as you work.
 5. Writes the release version to `.agent-context/.agent-context-version` as its last action — a failed run leaves the old version, so the next run retries
 
 ### Updates (on demand)
@@ -89,7 +89,7 @@ your-project/
     ├── layer2-project-core.md             ← Dev principles + critical rules
     ├── layer3-guidebook.md                ← Task routing, skills, memory
     ├── .agent-context-version              ← Installed version (written by setup/update)
-    ├── decisions.json                     ← Architectural decisions (structured)
+    ├── decisions/                        ← Architectural decisions, one JSON file each
     ├── knowledge-map.md                   ← Universal knowledge pointer index (auto-maintained)
     ├── memory-review-prompt.md            ← Memory review prompt (shared)
     ├── decision-review-prompt.md          ← Decision review prompt (shared)
