@@ -21,7 +21,7 @@ Report errors as they occur; output the final summary at the end.
 3. For each file, count non-comment lines and extract all entries with dates
 4. If any file cannot be read, include it in the summary under an "Errors" section rather than silently skipping it.
 5. Determine today's date
-6. If `.agent-context/memory/lessons.md` still exists, list it under "Errors" with "Legacy lessons.md found — re-run the Agent-Context update to split it into memory/lessons/", and review its entries like any other file.
+6. If `.agent-context/memory/lessons.md` still exists, list it under "Errors" with "Legacy lessons.md found — the update could not split every entry; move the remaining entries into memory/lessons/ by hand (one file per entry) and delete the file". Review its entries for Steps 2 to 4, but do not change the file, and skip Step 1c until it is gone — a scope edited now would no longer match the entry the update compares it with.
 
 ## Step 1b: Cross-Repo Relocation
 
@@ -29,7 +29,7 @@ Entries tagged `owner:<repo>` were parked here because the repo that owns them w
 
 1. Collect every entry with an `owner:` tag across the memory files.
 2. Look up `<repo>` under "Sibling Repos" in `.agent-context/layer1-bootstrap.md` and resolve its path relative to this repo.
-3. **Path exists** → move the lesson file to `<path>/.agent-context/memory/lessons/` and drop the `owner:` tag (keep date, `ttl:`, `source:`, `conf:`). If that directory does not exist or already holds a file of that name, leave the entry parked and report it — never create another repo's memory layout, never overwrite a file.
+3. **Path exists** → move the lesson file to `<path>/.agent-context/memory/lessons/` and drop the `owner:` tag (keep date, `ttl:`, `source:`, `conf:`). Create `lessons/` there when `<path>/.agent-context/memory/` exists and holds no `lessons.md`. If `memory/` is missing, a `lessons.md` is present (old layout) or a file of that name already exists, leave the entry parked and report it — never create another repo's memory layout, never overwrite a file.
 4. **Name not listed or path missing** → leave the entry parked and list it under "Parked cross-repo entries".
 
 ## Step 1c: Lesson Scope Check
@@ -37,7 +37,7 @@ Entries tagged `owner:<repo>` were parked here because the repo that owns them w
 The scope in `**[scope[,scope]]**` is how a lesson is found, so it must name something that exists.
 
 1. Build the list of valid scopes: `general`, plus the name of every domain in `.agent-context/memory/` — each `<domain>.md` and each `<domain>/` directory, without `index.md`, `todo.md`, `glossary.md`, `people.md`, `preferences.md`, `user.md`, `lessons/`, `archive/` and `map/`.
-2. For each file in `memory/lessons/`, compare every scope with the list.
+2. For each file in `memory/lessons/`, compare every scope with the list. Skip a file tagged `owner:` — its scope names a domain of the owning repo.
 3. An unknown scope whose `ref:` paths or text point at exactly one valid scope → replace it in the file and count it as **scope corrected**. Otherwise leave it and flag it as **unknown scope** — do not guess.
 4. A file whose content is not one entry line (plus indented continuation lines), or whose name does not match `^[a-z0-9][a-z0-9-]*\.md$` → flag as **malformed lesson** and leave it untouched.
 
@@ -54,7 +54,12 @@ For each memory entry that has a date (format `YYYY-MM-DD`):
 | `ttl:Nd` (e.g., `ttl:90d`) | Flag as **stale** when (date + 0.75×N days) < today; flag as **archive candidate** when (date + N days) < today |
 | No TTL present             | Use the file's default TTL as `N` in the rule above; a file without a default never expires                     |
 
-The default TTL per file — do not assume a value of your own. A key in `MEMORY_TTL_DEFAULTS` in `.agent-context/budget.conf` wins (`*` there is a catch-all); read that file before this step. Otherwise this table applies, and a file it does not list has no default:
+The default TTL per file — do not assume a value of your own. Read `MEMORY_TTL_DEFAULTS` in `.agent-context/budget.conf` before this step. The key is the file's basename; every file in `memory/lessons/` uses the key `lessons.md`. First match wins:
+
+1. the key in `MEMORY_TTL_DEFAULTS`
+2. the key in the table below
+3. `*` in `MEMORY_TTL_DEFAULTS`
+4. no default — the entry never expires
 
 | Key (file basename, at any depth)                       | Default    |
 | ------------------------------------------------------- | ---------- |
@@ -77,7 +82,7 @@ Entries without `ref:` whose text names a file path, class or function in this r
 
 Archive every **archive candidate** from Step 2. Archiving moves an entry; it never deletes one.
 
-- A file in `memory/lessons/` → move it to `memory/archive/lessons/` under the same name (`git mv` when the file is tracked). If the archive already holds that name, leave the file and report it.
+- A file in `memory/lessons/` → create `memory/archive/lessons/` if it is missing, then move the file there under the same name (`git mv` when the file is tracked). If the archive already holds that name, leave the file and report it.
 - An entry in any other memory file → append its lines unchanged to `memory/archive/<ISO-week>.md` (e.g. `2026-W49.md`) under a `## <source file>` heading, then remove them from the source file.
 
 Afterwards confirm that each archived entry exists in the archive and no longer in its source. If a check fails, return `ok: false` and name the entry.

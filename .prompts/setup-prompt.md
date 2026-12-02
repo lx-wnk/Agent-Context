@@ -457,7 +457,7 @@ If nothing is unresolved, skip this step. Never write `MIGRATION_CLEANUP: ran` h
 
 ## Step 4.6: Memory Layout Migration (UPDATE only)
 
-This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only, `decisions.json` is split into one file per decision. The step is idempotent — re-running on an already-migrated project is a no-op.
+This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only, `decisions.json` is split into one file per decision, `memory/lessons.md` into one file per lesson. The step is idempotent — re-running on an already-migrated project is a no-op.
 
 ### 4.6a: Retire `memory/log.md` if present
 
@@ -506,7 +506,7 @@ If `.gitignore` does not contain that marker, append this block with the Edit to
 A single JSON array conflicts whenever two branches each add a decision. Decisions now live in `.agent-context/decisions/<id>.json`. If `.agent-context/decisions.json` does not exist, skip this substep.
 
 1. Read `.agent-context/decisions.json`. If it does not parse as a JSON array, leave it untouched, log `manual follow-up` and skip the rest of this substep.
-2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<slug>`. The slug is the `decision` text in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, hyphens trimmed from both ends, cut to 60 characters — a fixed rule, so a second run derives the same `id`. An `id` is a file name and must never contain a path. An entry is **unmigrated** — write nothing for it — when it is not a JSON object, or when it needs a derived `id` and its `date` is not `YYYY-MM-DD` or its slug is empty.
+2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<slug>`. The slug is the `decision` text in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, cut to 60 characters, then hyphens trimmed from both ends — a fixed rule, so a second run derives the same `id`. An `id` is a file name and must never contain a path. An entry is **unmigrated** — write nothing for it — when it is not a JSON object, or when it needs a derived `id` and its `date` is not `YYYY-MM-DD` or its slug is empty.
 3. If `.agent-context/decisions/<id>.json` does not exist, write the corrected entry there as one JSON object — every field and value unchanged apart from the `id`. If it exists, read it: the same fields and values as the corrected entry → nothing to do; anything else (a decision recorded elsewhere under the same `id`, or the same `id` twice in the array) → the entry is **unmigrated**; do not overwrite the file.
 4. Re-read the file of every migrated entry and confirm its fields and values equal the corrected entry.
 5. Only when step 4 holds and no entry is unmigrated, remove the source: `git rm -q -f .agent-context/decisions.json` if `git ls-files` lists it, else `rm -f .agent-context/decisions.json`. Otherwise keep the source and log `manual follow-up`, naming each unmigrated entry.
@@ -516,7 +516,7 @@ A single JSON array conflicts whenever two branches each add a decision. Decisio
 Every branch appends to the end of `lessons.md`, so two branches that each learn something conflict. Lessons now live in `.agent-context/memory/lessons/<date>-<slug>.md`, one file each. If `.agent-context/memory/lessons.md` does not exist, skip this substep.
 
 1. Read `.agent-context/memory/lessons.md`. An **entry** is a line starting with `- ` plus the indented lines that follow it. Ignore the heading, blank lines and `<!-- … -->` comments. Any other line is **unmigrated** content.
-2. For each entry derive the file name `<date>-<slug>.md`. The date is the first `(YYYY-MM-DD)` in the entry. The slug is the lesson text — the entry without the leading `- `, the `**[scope]**` prefix and everything from the date on — in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, hyphens trimmed from both ends, cut to 60 characters. An entry without such a date or with an empty slug is **unmigrated** — write nothing for it.
+2. For each entry derive the file name `<date>-<slug>.md`. The date is the first `(YYYY-MM-DD)` in the entry. The slug is the lesson text — the entry without the leading `- `, the `**[scope]**` prefix and everything from the date on — in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, cut to 60 characters, then hyphens trimmed from both ends. An entry without such a date or with an empty slug is **unmigrated** — write nothing for it.
 3. If `.agent-context/memory/lessons/<date>-<slug>.md` does not exist, write the entry there, its lines unchanged. If it exists with the same content → nothing to do; with other content → the entry is **unmigrated**; do not overwrite the file.
 4. Re-read the file of every migrated entry and confirm its content equals the entry.
 5. Only when step 4 holds and nothing is unmigrated, remove the source: `git rm -q -f .agent-context/memory/lessons.md` if `git ls-files` lists it, else `rm -f .agent-context/memory/lessons.md`. Otherwise keep the source and log `manual follow-up`, naming each unmigrated entry — agents no longer read `lessons.md`, so these entries stay unseen until someone moves them.
@@ -662,7 +662,7 @@ Route facts to their targets — **additive only, never overwrite existing conte
 | Architecture decision                            | `decisions/<id>.json`             | Create the file if it does not exist                                        |
 | External knowledge pointer                       | `knowledge-map.md`                | Append row if source not already listed                                     |
 
-Keyword check: search target file for 2–3 key terms from the fact. If found → skip. If not found → append.
+Keyword check: search the target file for 2–3 key terms from the fact — for a lesson, every file in `memory/lessons/`. If found → skip. If not found → append, or write the lesson file.
 
 Every appended memory entry about specific code carries `ref:<path>[,<path>]` (layer 0). An entry without it cannot be checked for drift.
 
