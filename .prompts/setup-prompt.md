@@ -282,10 +282,10 @@ This ensures both first-time setup and updates receive new template files introd
 
 After updating shared files, check project-owned files for known outdated patterns:
 
-| Pattern found in project-owned file                                                                                                                 | Suggested update                                                                                            |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `memory/decisions.md` or `decisions.json` as routing target                                                                                         | Change to `decisions/` (one JSON file per decision)                                                         |
-| `memory/lessons.md` as routing target or session-start read (layers, `knowledge-map.md`, `memory/index.md`, `SESSION_START_FILES` in `budget.conf`) | Change to `memory/lessons/` (one file per lesson, searched on demand); remove it from `SESSION_START_FILES` |
+| Pattern found in project-owned file                                                                                                                 | Suggested update                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory/decisions.md` or `decisions.json` as routing target                                                                                         | Change to `decisions/` (one JSON file per decision)                                                                                                                              |
+| `memory/lessons.md` as routing target or session-start read (layers, `knowledge-map.md`, `memory/index.md`, `SESSION_START_FILES` in `budget.conf`) | Change to `memory/lessons/` (one file per lesson; `general`-scoped ones are read at session start, the rest searched before a code change); remove it from `SESSION_START_FILES` |
 
 If any patterns are found, include them in the response as suggestions — never auto-fix project-owned files.
 

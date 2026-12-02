@@ -21,7 +21,7 @@ Report errors as they occur; output the final summary at the end.
 3. For each file, count non-comment lines and extract all entries with dates
 4. If any file cannot be read, include it in the summary under an "Errors" section rather than silently skipping it.
 5. Determine today's date
-6. If `.agent-context/memory/lessons.md` still exists, list it under "Errors" with "Legacy lessons.md found — the update could not split every entry; move the remaining entries into memory/lessons/ by hand (one file per entry) and delete the file". Review its entries for Steps 2 to 4, but do not change the file, and skip Step 1c until it is gone — a scope edited now would no longer match the entry the update compares it with.
+6. If `.agent-context/memory/lessons.md` still exists, list it under "Errors" with "Legacy lessons.md found — run the Agent-Context update; if it already ran, move the remaining entries into memory/lessons/ by hand (one file per entry) and delete the file". Until it is gone, do not change that file or any file in `memory/lessons/`: report what Steps 2 to 4 find, and skip Steps 1b, 1c and 2c for lessons — the update compares each entry with its lesson file, and an edited or archived file would no longer match.
 
 ## Step 1b: Cross-Repo Relocation
 

@@ -129,8 +129,8 @@ fi
 }
 echo "PASS: no installed file routes to decisions.json."
 
-# `lessons.md=` is the TTL key in budget.conf, not a path; "old layout" marks a rule about a not-yet-migrated repo.
-if grep -rnE 'lessons\.md' "$REPO_ROOT/context" "$TEMPLATES_DIR" | grep -v -e 'budget\.conf:' -e 'old layout'; then
+# `lessons.md=` is the TTL key in budget.conf, not a path; the other two lines are rules about the old layout.
+if grep -rnE 'lessons\.md' "$REPO_ROOT/context" "$TEMPLATES_DIR" | grep -v -e 'budget\.conf:' -e 'memory-maintenance\.md:.*old layout' -e 'agent-delegation\.md:.*never appended'; then
   echo "FAIL: the lines above still point at lessons.md; lessons live in memory/lessons/<date>-<slug>.md."
   exit 1
 fi

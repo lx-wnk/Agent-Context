@@ -83,9 +83,9 @@ Filter for entries where `reviewDate <= today`. For each expired entry, determin
 - **[{scope}]** {decision} — {reasoning} ({date}) ttl:infinite source:decision conf:high
 ```
 
-Keep `({date})` in exactly this form and the `ttl:infinite` tag: without it the memory review archives the graduated decision under the default TTL for lessons. `{scope}` is the decision's `scope` when a memory domain of that name exists (`memory/<scope>.md` or `memory/<scope>/`), else `general`.
+Keep `({date})` in exactly this form and the `ttl:infinite` tag: without it the memory review archives the graduated decision under the default TTL for lessons. `{scope}` is the decision's `scope` when it is a valid lesson scope — a domain in `.agent-context/memory/` (`<scope>.md` or `<scope>/`, not `index`, `todo`, `glossary`, `people`, `preferences`, `user`, `lessons`, `archive`, `map`) — else `general`. Create `memory/lessons/` if it is missing.
 
-If the lesson file already exists, leave both files untouched and list the decision under "Invalid Entries". Otherwise delete the decision's file once the lesson file is written.
+If the lesson file already exists with exactly this line, an earlier run wrote it — go on. If it exists with other content, leave both files untouched and list the decision under "Invalid Entries". Delete the decision's file only after re-reading the lesson file and finding the line in it.
 
 **Extend:** Set `reviewDate` in the decision's file to today + 30 days.
 
@@ -98,7 +98,7 @@ If the lesson file already exists, leave both files untouched and list the decis
 
 ## Step 4: Verify
 
-Re-read every file changed in Step 2 or 3 and confirm it parses as a JSON object, and confirm every deleted file is gone. If either check fails, return `ok: false` with the error.
+Re-read every decision file changed in Step 2 or 3 and confirm it parses as a JSON object, confirm every lesson file written by Graduate holds its line, and confirm every deleted file is gone. If a check fails, return `ok: false` with the error.
 
 ## Step 5: Summary
 
