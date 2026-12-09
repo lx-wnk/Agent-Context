@@ -9,7 +9,6 @@ suites=(
     tests/install.sh
     tests/check-template-coverage.sh
     tests/check-token-budget.sh
-    tests/check-memory-prune-unit.sh
     tests/check-hooks-unit.sh
     tests/check-install-smoke.sh
     tests/check-local-source.sh

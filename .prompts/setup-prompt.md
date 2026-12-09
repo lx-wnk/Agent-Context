@@ -152,7 +152,6 @@ Base URL: `https://raw.githubusercontent.com/lx-wnk/Agent-Context/<tag>/`
 | `.prompts/decision-review-prompt.md`   | `.agent-context/decision-review-prompt.md`    |
 | `.prompts/memory-review-prompt.md`     | `.agent-context/memory-review-prompt.md`      |
 | `context/bin/conf-read.sh`             | `.agent-context/bin/conf-read.sh`             |
-| `context/bin/memory-prune.sh`          | `.agent-context/bin/memory-prune.sh`          |
 | `context/skills/discovery-map.md`      | `.agent-context/skills/discovery-map.md`      |
 | `context/skills/budget-check.md`       | `.agent-context/skills/budget-check.md`       |
 | `context/commands/discover.md`         | `.claude/commands/discover.md`                |
@@ -186,8 +185,6 @@ pids=()
     -o ".agent-context/memory-review-prompt.md.tmp" && mv ".agent-context/memory-review-prompt.md.tmp" ".agent-context/memory-review-prompt.md" || { rm -f ".agent-context/memory-review-prompt.md.tmp"; exit 1; }) & pids+=($!)
 (curl -fsSL "https://raw.githubusercontent.com/lx-wnk/Agent-Context/<tag>/context/bin/conf-read.sh" \
     -o ".agent-context/bin/conf-read.sh.tmp" && mv ".agent-context/bin/conf-read.sh.tmp" ".agent-context/bin/conf-read.sh" || { rm -f ".agent-context/bin/conf-read.sh.tmp"; exit 1; }) & pids+=($!)
-(curl -fsSL "https://raw.githubusercontent.com/lx-wnk/Agent-Context/<tag>/context/bin/memory-prune.sh" \
-    -o ".agent-context/bin/memory-prune.sh.tmp" && mv ".agent-context/bin/memory-prune.sh.tmp" ".agent-context/bin/memory-prune.sh" || { rm -f ".agent-context/bin/memory-prune.sh.tmp"; exit 1; }) & pids+=($!)
 (curl -fsSL "https://raw.githubusercontent.com/lx-wnk/Agent-Context/<tag>/context/skills/discovery-map.md" \
     -o ".agent-context/skills/discovery-map.md.tmp" && mv ".agent-context/skills/discovery-map.md.tmp" ".agent-context/skills/discovery-map.md" || { rm -f ".agent-context/skills/discovery-map.md.tmp"; exit 1; }) & pids+=($!)
 (curl -fsSL "https://raw.githubusercontent.com/lx-wnk/Agent-Context/<tag>/context/skills/budget-check.md" \
@@ -285,9 +282,10 @@ This ensures both first-time setup and updates receive new template files introd
 
 After updating shared files, check project-owned files for known outdated patterns:
 
-| Pattern found in project-owned file                         | Suggested update                                    |
-| ----------------------------------------------------------- | --------------------------------------------------- |
-| `memory/decisions.md` or `decisions.json` as routing target | Change to `decisions/` (one JSON file per decision) |
+| Pattern found in project-owned file                                                                                                                 | Suggested update                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `memory/decisions.md` or `decisions.json` as routing target                                                                                         | Change to `decisions/` (one JSON file per decision)                                                                                                                              |
+| `memory/lessons.md` as routing target or session-start read (layers, `knowledge-map.md`, `memory/index.md`, `SESSION_START_FILES` in `budget.conf`) | Change to `memory/lessons/` (one file per lesson; `general`-scoped ones are read at session start, the rest searched before a code change); remove it from `SESSION_START_FILES` |
 
 If any patterns are found, include them in the response as suggestions — never auto-fix project-owned files.
 
@@ -328,7 +326,7 @@ A `knowledge-map.md` pointer alone is **not enough** — a large design/spec/arc
 | What to extract from the doc                                              | Goes to                                                                                    |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Architecture decision + rationale (ADRs, "we chose X because Y")          | `decisions/<id>.json`                                                                      |
-| Hard invariant / gotcha / "must/never" constraint (determinism, security) | `memory/lessons.md` (`ttl:infinite` for architecture/security)                             |
+| Hard invariant / gotcha / "must/never" constraint (determinism, security) | `memory/lessons/<date>-<slug>.md` (`ttl:infinite` for architecture/security)               |
 | A complex recurring subsystem (combat, economy, generation, auth)         | `memory/<domain>.md` stub: 3–8 lines of the non-obvious model + a pointer to the full spec |
 | Domain glossary / project-specific terminology                            | `memory/glossary.md`                                                                       |
 | Frequently-needed reference too heavy for a stub (>30 lines distilled)    | `skills/<name>/SKILL.md`                                                                   |
@@ -459,7 +457,7 @@ If nothing is unresolved, skip this step. Never write `MIGRATION_CLEANUP: ran` h
 
 ## Step 4.6: Memory Layout Migration (UPDATE only)
 
-This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only, `decisions.json` is split into one file per decision. The step is idempotent — re-running on an already-migrated project is a no-op.
+This step migrates existing projects to the new memory layout: `memory/log.md` is retired, `memory/todo.md` becomes local-only, `decisions.json` is split into one file per decision, `memory/lessons.md` into one file per lesson. The step is idempotent — re-running on an already-migrated project is a no-op.
 
 ### 4.6a: Retire `memory/log.md` if present
 
@@ -508,14 +506,26 @@ If `.gitignore` does not contain that marker, append this block with the Edit to
 A single JSON array conflicts whenever two branches each add a decision. Decisions now live in `.agent-context/decisions/<id>.json`. If `.agent-context/decisions.json` does not exist, skip this substep.
 
 1. Read `.agent-context/decisions.json`. If it does not parse as a JSON array, leave it untouched, log `manual follow-up` and skip the rest of this substep.
-2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<slug>`. The slug is the `decision` text in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, hyphens trimmed from both ends, cut to 60 characters — a fixed rule, so a second run derives the same `id`. An `id` is a file name and must never contain a path. An entry is **unmigrated** — write nothing for it — when it is not a JSON object, or when it needs a derived `id` and its `date` is not `YYYY-MM-DD` or its slug is empty.
+2. For each entry, take its `id`. If the `id` is missing or does not match `^[a-z0-9][a-z0-9-]*$`, set it to `<date>-<slug>`. The slug is the `decision` text in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, cut to 60 characters, then hyphens trimmed from both ends — a fixed rule, so a second run derives the same `id`. An `id` is a file name and must never contain a path. An entry is **unmigrated** — write nothing for it — when it is not a JSON object, or when it needs a derived `id` and its `date` is not `YYYY-MM-DD` or its slug is empty.
 3. If `.agent-context/decisions/<id>.json` does not exist, write the corrected entry there as one JSON object — every field and value unchanged apart from the `id`. If it exists, read it: the same fields and values as the corrected entry → nothing to do; anything else (a decision recorded elsewhere under the same `id`, or the same `id` twice in the array) → the entry is **unmigrated**; do not overwrite the file.
 4. Re-read the file of every migrated entry and confirm its fields and values equal the corrected entry.
 5. Only when step 4 holds and no entry is unmigrated, remove the source: `git rm -q -f .agent-context/decisions.json` if `git ls-files` lists it, else `rm -f .agent-context/decisions.json`. Otherwise keep the source and log `manual follow-up`, naming each unmigrated entry.
 
+### 4.6e: Split `memory/lessons.md` into one file per lesson
+
+Every branch appends to the end of `lessons.md`, so two branches that each learn something conflict. Lessons now live in `.agent-context/memory/lessons/<date>-<slug>.md`, one file each. If `.agent-context/memory/lessons.md` does not exist, skip this substep.
+
+1. Read `.agent-context/memory/lessons.md`. An **entry** is a line starting with `- ` plus the indented lines that follow it. Ignore the heading, blank lines and `<!-- … -->` comments. Any other line is **unmigrated** content.
+2. For each entry derive the file name `<date>-<slug>.md`. The date is the first `(YYYY-MM-DD)` in the entry. The slug is the lesson text — the entry without the leading `- `, the `**[scope]**` prefix and everything from the date on — in lower case, every run of characters outside `a-z0-9` replaced by one hyphen, cut to 60 characters, then hyphens trimmed from both ends. An entry without such a date or with an empty slug is **unmigrated** — write nothing for it.
+3. If `.agent-context/memory/lessons/<date>-<slug>.md` does not exist, write the entry there, its lines unchanged. If it exists with the same content → nothing to do; with other content → the entry is **unmigrated**; do not overwrite the file.
+4. Re-read the file of every migrated entry and confirm its content equals the entry.
+5. Only when step 4 holds and nothing is unmigrated, remove the source: `git rm -q -f .agent-context/memory/lessons.md` if `git ls-files` lists it, else `rm -f .agent-context/memory/lessons.md`. Otherwise keep the source and log `manual follow-up`, naming each unmigrated entry — agents no longer read `lessons.md`, so these entries stay unseen until someone moves them.
+
+Scopes are not changed here; the memory review checks them (`memory-review-prompt.md`, Step 1c).
+
 ### Idempotency
 
-All four substeps are guarded by existence/tracking/marker checks — running this step twice produces no further changes. There is no separate marker file; the absence of `memory/log.md` (an archived copy under `memory/archive/` does not count), the untracked status of `memory/todo.md`, the presence of the gitignore marker and the absence of `decisions.json` collectively encode "migration done".
+All five substeps are guarded by existence/tracking/marker checks — running this step twice produces no further changes. There is no separate marker file; the absence of `memory/log.md` (an archived copy under `memory/archive/` does not count), the untracked status of `memory/todo.md`, the presence of the gitignore marker the absence of `decisions.json` and the absence of `memory/lessons.md` collectively encode "migration done".
 
 ---
 
@@ -635,24 +645,24 @@ Launch parallel subagents (same set as SETUP Phase S2 — **including Subagent 7
 
 Check `.agent-context/setup-decisions.json` for existing decisions — skip sources with matching SHA256.
 
-For new or changed sources: apply Knowledge Decision Logic, including the **Distillation** step (extract invariants → `memory/lessons.md`, decisions → `decisions/<id>.json`, complex subsystems → `memory/<domain>.md`). In `INTERACTIVE_MODE=false`, follow the headless-decides policy — never leave a source in `⏳ review`. **An existing install with rich `docs/` but near-empty `memory/` is the signal that distillation never ran — backfill it now.**
+For new or changed sources: apply Knowledge Decision Logic, including the **Distillation** step (extract invariants → `memory/lessons/<date>-<slug>.md`, decisions → `decisions/<id>.json`, complex subsystems → `memory/<domain>.md`). In `INTERACTIVE_MODE=false`, follow the headless-decides policy — never leave a source in `⏳ review`. **An existing install with rich `docs/` but near-empty `memory/` is the signal that distillation never ran — backfill it now.**
 
 ### 5b: Routing & Restructuring (additive-only)
 
 Route facts to their targets — **additive only, never overwrite existing content**:
 
-| Fact Type                                        | Target                   | Rule                                                                |
-| ------------------------------------------------ | ------------------------ | ------------------------------------------------------------------- |
-| Project-wide convention                          | `layer2-project-core.md` | Append if keyword not already present                               |
-| Domain-specific fact                             | `memory/<domain>.md`     | Append if keyword not already present                               |
-| Heavy reference (>30 lines)                      | `skills/<reference>.md`  | Create if skill does not exist                                      |
-| Gotcha / lesson                                  | `memory/lessons.md`      | Append with today's date, `ttl:90d source:discovered conf:med`      |
-| Hard invariant (determinism, security, ordering) | `memory/lessons.md`      | Append with `ttl:infinite` — these don't go stale                   |
-| Complex subsystem summary                        | `memory/<domain>.md`     | Create stub (3–8 lines, non-obvious model + spec pointer) if absent |
-| Architecture decision                            | `decisions/<id>.json`    | Create the file if it does not exist                                |
-| External knowledge pointer                       | `knowledge-map.md`       | Append row if source not already listed                             |
+| Fact Type                                        | Target                            | Rule                                                                        |
+| ------------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------- |
+| Project-wide convention                          | `layer2-project-core.md`          | Append if keyword not already present                                       |
+| Domain-specific fact                             | `memory/<domain>.md`              | Append if keyword not already present                                       |
+| Heavy reference (>30 lines)                      | `skills/<reference>.md`           | Create if skill does not exist                                              |
+| Gotcha / lesson                                  | `memory/lessons/<date>-<slug>.md` | One file per lesson with today's date, `ttl:90d source:discovered conf:med` |
+| Hard invariant (determinism, security, ordering) | `memory/lessons/<date>-<slug>.md` | One file per lesson with `ttl:infinite` — these don't go stale              |
+| Complex subsystem summary                        | `memory/<domain>.md`              | Create stub (3–8 lines, non-obvious model + spec pointer) if absent         |
+| Architecture decision                            | `decisions/<id>.json`             | Create the file if it does not exist                                        |
+| External knowledge pointer                       | `knowledge-map.md`                | Append row if source not already listed                                     |
 
-Keyword check: search target file for 2–3 key terms from the fact. If found → skip. If not found → append.
+Keyword check: search the target file for 2–3 key terms from the fact — for a lesson, every file in `memory/lessons/`. If found → skip. If not found → append, or write the lesson file.
 
 Every appended memory entry about specific code carries `ref:<path>[,<path>]` (layer 0). An entry without it cannot be checked for drift.
 
@@ -777,7 +787,6 @@ AGENTS.md                                PROJECT — customize freely
   decision-review-prompt.md              🔒 SHARED — do NOT modify (auto-updated)
   bin/
     conf-read.sh                         🔒 SHARED — non-evaluating .conf parser (auto-updated)
-    memory-prune.sh                      🔒 SHARED — memory decay/archive (auto-updated)
   hooks/
     lib.sh                               🔒 SHARED — hook helpers (auto-updated)
     pre-protect-secrets.sh               🔒 SHARED — PreToolUse secret block (auto-updated)
@@ -798,7 +807,7 @@ AGENTS.md                                PROJECT — customize freely
   memory/                                PROJECT — customize freely
     index.md                             Memory file catalog
     glossary.md
-    lessons.md
+    lessons/                             one file per lesson (<date>-<slug>.md)
     people.md
     preferences.md
     todo.md                              (local-only, gitignored)
@@ -915,7 +924,7 @@ This subagent exists to capture what the others miss: **non-obvious peculiaritie
 - **Domain glossary** — project-specific terms a newcomer/agent wouldn't infer from code.
 - **Frequently-needed references** — the docs that will be opened again and again for a whole class of tasks.
 
-For each finding output: `{ "kind": "invariant|decision|subsystem|glossary|reference", "summary": "<1-2 lines, non-obvious only>", "source": "<doc path>", "target": "memory/lessons.md|decisions/<id>.json|memory/<domain>.md|memory/glossary.md|skills/<name>/SKILL.md" }`.
+For each finding output: `{ "kind": "invariant|decision|subsystem|glossary|reference", "summary": "<1-2 lines, non-obvious only>", "source": "<doc path>", "target": "memory/lessons/<date>-<slug>.md|decisions/<id>.json|memory/<domain>.md|memory/glossary.md|skills/<name>/SKILL.md" }`.
 
 Apply the **discoverability filter**: skip anything an agent could read straight from the code. Only capture what must be told. These findings feed the **Distillation** step — they are the primary mechanism for getting Besonderheiten and complex topics into task-routed memory.
 
@@ -929,7 +938,7 @@ Collect all subagent outputs. Document each finding with its target layer:
 | Docker, domains                    | `layer1-bootstrap.md`             |
 | Conventions, CI, testing           | `layer2-project-core.md`          |
 | Skills, task routing               | `layer3-guidebook.md`             |
-| Invariant / gotcha (Subagent 7)    | `memory/lessons.md`               |
+| Invariant / gotcha (Subagent 7)    | `memory/lessons/<date>-<slug>.md` |
 | Architecture decision (Subagent 7) | `decisions/<id>.json`             |
 | Complex subsystem (Subagent 7)     | `memory/<domain>.md` (or skill)   |
 | Glossary term (Subagent 7)         | `memory/glossary.md`              |
@@ -1042,7 +1051,7 @@ For existing documentation found in Phase S2, route surviving content:
 | General dev philosophy      | `layer2-project-core.md`               |
 | Domain-specific convention  | `memory/<domain>.md`                   |
 | Heavy reference (>30 lines) | `skills/<reference>.md`                |
-| Gotcha / lesson             | `memory/lessons.md`                    |
+| Gotcha / lesson             | `memory/lessons/<date>-<slug>.md`      |
 | Project term / jargon       | `memory/glossary.md`                   |
 | User/team info              | `memory/user.md` or `memory/people.md` |
 | Agent behavior preference   | `memory/preferences.md`                |
@@ -1164,5 +1173,5 @@ If anything didn't go as expected, resume this session with:
 - **Ask or decide, never guess silently:** If information cannot be auto-detected, ask the user in `INTERACTIVE_MODE=true`; in `INTERACTIVE_MODE=false`, decide per **Plan-File Mode** and record the decision (Step 0)
 - **One fact, one place:** No duplication across files
 - **No over-engineering:** Skip skills if total content < ~200 lines, skip memory stubs if domain < ~30 lines
-- **Preserve knowledge:** Nothing gets deleted — it gets routed, filtered, or promoted to code. The only removals are committed, unmodified legacy Agent-Context artefacts (Step 4.5c) and a tracked `memory/log.md` (Step 4.6a), both recoverable from git, and `decisions.json` once every entry has its own file (Step 4.6d); other tools' configuration is never deleted or emptied
+- **Preserve knowledge:** Nothing gets deleted — it gets routed, filtered, or promoted to code. The only removals are committed, unmodified legacy Agent-Context artefacts (Step 4.5c) and a tracked `memory/log.md` (Step 4.6a), both recoverable from git, and `decisions.json` and `memory/lessons.md` once every entry has its own file (Steps 4.6d, 4.6e); other tools' configuration is never deleted or emptied
 - **Audit before overwrite:** Always run Phase S3.5 before overwriting shared files in existing projects — the new shared files are generic and will silently drop project-specific workflow rules

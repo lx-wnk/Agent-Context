@@ -18,15 +18,15 @@ When a lesson has been confirmed in 3 separate sessions (dates on the entry) and
 
 - Project-wide convention → move to `layer2-project-core.md`
 - Domain-specific pattern → keep in `memory/<domain>.md` (or sub-file if domain is expanded)
-- Remove the original entry from `memory/lessons.md` after promotion
+- Delete the lesson file from `memory/lessons/` after promotion
 
 ## Cross-Repo Fallback
 
-A lesson belongs in `memory/lessons.md` of the repo that owns the code. When that repo is not checked out in this session, park the lesson instead of dropping it or leaving it here as if it were local:
+A lesson belongs in `memory/lessons/` of the repo that owns the code. When that repo is not checked out in this session, park the lesson instead of dropping it or leaving it here as if it were local:
 
-1. **Park** it in this repo's `memory/lessons.md` with an `owner:<repo>` tag after the usual metadata, e.g. `- **[api]** Order list pages from 0 (2026-09-28) ttl:90d source:discovered conf:med owner:backend`. `<repo>` is the name under "Sibling Repos" in `layer1-bootstrap.md`; add the sibling there if it is missing.
+1. **Park** it as a lesson file in this repo's `memory/lessons/` with an `owner:<repo>` tag after the usual metadata, e.g. `- **[api]** Order list pages from 0 (2026-09-28) ttl:90d source:discovered conf:med owner:backend`. `<repo>` is the name under "Sibling Repos" in `layer1-bootstrap.md`; add the sibling there if it is missing.
 2. **The tag means "misplaced"** — the entry is not a fact about this repo and is moved, never copied.
-3. **Move** it once the owning repo is reachable at the path listed under "Sibling Repos": append it to that repo's `memory/lessons.md` without the `owner:` tag (date, `ttl:`, `source:` and `conf:` stay), then remove it here. The memory review (`memory-review-prompt.md`, Step 1b) does this on every run; any session that has both repos open may do it earlier.
+3. **Move** it once the owning repo is reachable at the path listed under "Sibling Repos": move the file into that repo's `memory/lessons/` (create the directory when `memory/` exists there) and drop the `owner:` tag (date, `ttl:`, `source:` and `conf:` stay). Its scope names a domain of the owning repo, not of this one. Leave the entry parked when a file of that name already exists there (never overwrite), when `memory/` is missing there, or when the repo still has `memory/lessons.md` (old layout). The memory review (`memory-review-prompt.md`, Step 1b) does this on every run; any session that has both repos open may do it earlier.
 4. **Sibling path unknown or unreachable** → leave the entry parked; the review lists it. A parked entry ages like any other lesson, so an owner that is never checked out lets it expire into the archive rather than linger.
 
 ## Knowledge Map Triggers

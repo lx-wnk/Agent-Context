@@ -31,8 +31,8 @@ function runMeasure(dir) {
   return run(["--dir", dir]);
 }
 
-// Builds a minimal installed tree: the ten @-imported files plus the two SESSION_START_FILES
-// session-start reads, 2 effective lines each, plus whatever on-demand content the caller adds.
+// Builds a minimal installed tree: the ten @-imported files plus the one SESSION_START_FILES
+// session-start read, 2 effective lines each, plus whatever on-demand content the caller adds.
 function mkProject() {
   const d = mkTmp();
   mkdirSync(path.join(d, ".agent-context", "memory"), { recursive: true });
@@ -59,7 +59,6 @@ function mkProject() {
     prev = f;
   }
   writeFileSync(path.join(d, ".agent-context", "skills", "index.md"), "line one\n\nline two\n");
-  writeFileSync(path.join(d, ".agent-context", "memory", "lessons.md"), "line one\n\nline two\n");
   writeFileSync(path.join(d, ".agent-context", "memory", "preferences.md"), "line one\n\nline two\n");
   return d;
 }
@@ -72,14 +71,14 @@ function rowField(out, want, col) {
   return line.trim().split(/\s+/)[col - 1];
 }
 
-// 1. A bare install has twelve always-on files at 2 effective lines each and nothing on demand.
-test("bare install: 12 layered files, 24 lines, nothing on demand, flat equals layered", () => {
+// 1. A bare install has eleven always-on files at 2 effective lines each and nothing on demand.
+test("bare install: 11 layered files, 22 lines, nothing on demand, flat equals layered", () => {
   const P = mkProject();
   const { stdout: out } = runMeasure(P);
-  assert.equal(rowField(out, "layered", 3), "12");
-  assert.equal(rowField(out, "layered", 4), "24");
+  assert.equal(rowField(out, "layered", 3), "11");
+  assert.equal(rowField(out, "layered", 4), "22");
   assert.equal(rowField(out, "on-demand", 3), "0");
-  assert.equal(rowField(out, "flat", 4), "24");
+  assert.equal(rowField(out, "flat", 4), "22");
 });
 
 // 2. Memory, nested memory, skills, and the shared on-demand docs all land in the lazy set.
@@ -96,7 +95,7 @@ test("on-demand picks up memory, skills, delegation, memory-maintenance, map.jso
   const { stdout: out } = runMeasure(P);
   assert.equal(rowField(out, "on-demand", 3), "6");
   assert.equal(rowField(out, "on-demand", 4), "16");
-  assert.equal(rowField(out, "flat", 4), "40");
+  assert.equal(rowField(out, "flat", 4), "38");
 });
 
 // 3. Archived memory is history, not context — it must not inflate the on-demand set.
@@ -123,15 +122,15 @@ test("json mode: layered, on_demand, flat, kept_out_pct", () => {
   writeFileSync(path.join(P, ".agent-context", "memory", "people.md"), "a\nb\nc\n");
   const { stdout } = run(["--dir", P, "--json"]);
   const js = JSON.parse(stdout);
-  assert.equal(js.layered.effective_lines, 24);
+  assert.equal(js.layered.effective_lines, 22);
   assert.equal(js.on_demand.effective_lines, 3);
-  assert.equal(js.flat.effective_lines, 27);
+  assert.equal(js.flat.effective_lines, 25);
   assert.equal(js.on_demand.bytes, 6);
   assert.equal(js.on_demand.est_tokens, 2);
   const expectedTokens = Math.ceil(js.layered.bytes / 4);
   assert.equal(js.layered.est_tokens, expectedTokens);
   assert.equal(js.flat.bytes, js.layered.bytes + 6);
-  assert.equal(js.kept_out_pct_of_flat.effective_lines, 11.1);
+  assert.equal(js.kept_out_pct_of_flat.effective_lines, 12);
   const expectedPct = Number((200 / (2 + js.layered.est_tokens)).toFixed(1));
   assert.equal(js.kept_out_pct_of_flat.est_tokens, expectedPct);
 });
@@ -144,7 +143,7 @@ test("--conf resolved against --dir; a listed file is layered not on-demand", ()
   const { stdout: out } = run(["--dir", P, "--conf", "custom.conf"]);
   assert.equal(rowField(out, "layered", 3), "11");
   assert.equal(rowField(out, "layered", 4), "23");
-  assert.equal(rowField(out, "on-demand", 3), "2");
+  assert.equal(rowField(out, "on-demand", 3), "1");
 });
 
 // 5c. Paths are data: spaces do not split a file, quotes and backslashes in the root stay valid JSON.

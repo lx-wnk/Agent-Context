@@ -96,7 +96,6 @@ your-project/
     ├── hooks.conf                         ← Hook toggles + toolchain (project-owned)
     ├── budget.conf                        ← Token-budget config (project-owned)
     ├── bin/                               ← Shared tooling (auto-updated)
-    │   ├── memory-prune.sh                ← Memory decay / archive
     │   └── conf-read.sh                   ← Non-evaluating .conf parser (sourced)
     ├── hooks/                             ← Shared hook scripts (auto-updated)
     │   ├── lib.sh
@@ -111,7 +110,7 @@ your-project/
     └── memory/
         ├── index.md                       ← Memory file catalog
         ├── glossary.md                    ← Project terms the code does not explain
-        ├── lessons.md                     ← Hard-won lessons
+        ├── lessons/                       ← Hard-won lessons, one file each
         ├── people.md                      ← Team members & stakeholders
         ├── preferences.md                 ← Agent behavior preferences
         ├── todo.md                        ← Active task plan (local-only, gitignored)
@@ -129,12 +128,12 @@ The installer flags (`--force`, `--discover`, `--local-source`, `--ai-dirs`) app
 ```
 agent-context/
 ├── context/           # Shared agent context (copied to .agent-context/)
-│   ├── bin/           #   Shared tooling (memory prune, conf parser)
+│   ├── bin/           #   Shared tooling (conf parser)
 │   ├── commands/      #   Claude Code slash commands (copied to .claude/commands/)
 │   ├── hooks/         #   Shared hook scripts (lib + 4 hooks)
 │   └── skills/        #   Shared skills (discovery-map)
 ├── templates/         # Project setup templates (copied once, never overwritten)
-├── tests/             # Pure-bash tests (install, coverage, budget, prune, hooks, install smoke)
+├── tests/             # Pure-bash tests (install, coverage, budget, hooks, install smoke)
 ├── docs/              # Deep reference (this folder)
 ├── .github/workflows/ # CI: prettier, shell tests, token-budget gate
 ├── example.md         # Annotated example (Shopware 6 project)

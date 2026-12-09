@@ -327,13 +327,12 @@ test("SESSION_START_FILES adds files, deduplicated, no note printed", () => {
 test("template conf run prints no note and counts session-start reads", () => {
   const P = mkProj();
   mkdirSync(path.join(P, ".agent-context", "memory"), { recursive: true });
-  writeFileSync(path.join(P, ".agent-context", "memory", "lessons.md"), "lesson\n");
   writeFileSync(path.join(P, ".agent-context", "memory", "preferences.md"), "pref\n");
   cpSync(path.join(REPO_ROOT, "templates/.agent-context/budget.conf"), path.join(P, "budget.conf"));
   const { stderr } = runIn(P, ["--conf", "budget.conf", "--quiet"]);
   assert.equal(stderr.includes("note:"), false);
   const listed = runIn(P, ["--list", "--conf", "budget.conf"]).stdout;
-  assert.equal(listed.includes("memory/lessons.md") && listed.includes("memory/preferences.md"), true);
+  assert.equal(listed.includes("memory/preferences.md"), true);
 });
 
 // 21. A dangling import warns but does not fail the gate.

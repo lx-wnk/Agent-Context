@@ -4,7 +4,7 @@
 
 ## Before You Start Any Task
 
-1. Follow Layer 0 Session Routine (loads `memory/lessons.md`, `memory/preferences.md`; loads `memory/todo.md` if it exists — local-only, gitignored)
+1. Follow Layer 0 Session Routine (loads `memory/preferences.md`, searches `memory/lessons/` before a code change; loads `memory/todo.md` if it exists — local-only, gitignored)
 2. If you're unsure which memory files exist or are relevant: read `memory/index.md`
 
 Skip files that are empty or contain only comments.
