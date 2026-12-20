@@ -631,16 +631,16 @@ For new or changed sources: apply Knowledge Decision Logic, including the **Dist
 
 Route facts to their targets — **additive only, never overwrite existing content**:
 
-| Fact Type                                        | Target                   | Rule                                                                |
-| ------------------------------------------------ | ------------------------ | ------------------------------------------------------------------- |
-| Project-wide convention                          | `layer2-project-core.md` | Append if keyword not already present                               |
-| Domain-specific fact                             | `memory/<domain>.md`     | Append if keyword not already present                               |
-| Heavy reference (>30 lines)                      | `skills/<reference>.md`  | Create if skill does not exist                                      |
-| Gotcha / lesson                                  | `memory/lessons.md`      | Append with today's date, `ttl:90d source:discovered conf:med`      |
-| Hard invariant (determinism, security, ordering) | `memory/lessons.md`      | Append with `ttl:infinite` — these don't go stale                   |
-| Complex subsystem summary                        | `memory/<domain>.md`     | Create stub (3–8 lines, non-obvious model + spec pointer) if absent |
-| Architecture decision                            | `decisions.json`         | Append to JSON array if id not present                              |
-| External knowledge pointer                       | `knowledge-map.md`       | Append row if source not already listed                             |
+| Fact Type                                        | Target                   | Rule                                                                                                                              |
+| ------------------------------------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| Project-wide convention                          | `layer2-project-core.md` | Append if keyword not already present; one line, every-task rules only — a rule for one area goes to `memory/<domain>.md` instead |
+| Domain-specific fact                             | `memory/<domain>.md`     | Append if keyword not already present                                                                                             |
+| Heavy reference (>30 lines)                      | `skills/<reference>.md`  | Create if skill does not exist                                                                                                    |
+| Gotcha / lesson                                  | `memory/lessons.md`      | Append with today's date, `ttl:90d source:discovered conf:med`                                                                    |
+| Hard invariant (determinism, security, ordering) | `memory/lessons.md`      | Append with `ttl:infinite` — these don't go stale                                                                                 |
+| Complex subsystem summary                        | `memory/<domain>.md`     | Create stub (3–8 lines, non-obvious model + spec pointer) if absent                                                               |
+| Architecture decision                            | `decisions.json`         | Append to JSON array if id not present                                                                                            |
+| External knowledge pointer                       | `knowledge-map.md`       | Append row if source not already listed                                                                                           |
 
 Keyword check: search target file for 2–3 key terms from the fact. If found → skip. If not found → append.
 
@@ -684,7 +684,7 @@ Update `.agent-context/setup-decisions.json` with all new decisions.
 
 Run `wc -l .agent-context/layer*.md .agent-context/knowledge-map.md .agent-context/memory/*.md` and report:
 
-- Layer files ≥ 50 lines: flag as bloated
+- Layer files ≥ 50 lines or ≥ 10000 characters (`wc -c`): flag as bloated
 - `knowledge-map.md` ≥ 100 lines: flag for cleanup
 - Memory files ≥ 500 lines: flag as skill graduation candidate
 - Include the audit table in the summary output (✅ / ⚠️ per file)
@@ -1073,7 +1073,7 @@ Do not modify any source file — the map is a pointer index only.
 3. `wc -l AGENTS.md` < 45 lines
 4. Check `.agent-context/memory/*.md` line counts — domain stubs < 15 lines each (skip `index.md` and `todo.md`)
 5. **Token Budget Audit** — run `wc -l .agent-context/layer*.md .agent-context/knowledge-map.md .agent-context/memory/*.md` and report:
-   - Layer files ≥ 50 lines: flag as bloated
+   - Layer files ≥ 50 lines or ≥ 10000 characters (`wc -c`): flag as bloated
    - `knowledge-map.md` ≥ 100 lines: flag for cleanup
    - Memory files ≥ 500 lines: flag as skill graduation candidate
    - Include the audit table in the summary output (✅ / ⚠️ per file)
