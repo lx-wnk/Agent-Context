@@ -4,6 +4,15 @@ All notable changes to this project will be documented here. Format loosely foll
 
 ## [Unreleased]
 
+### Fixed
+
+- **The budget check let layers grow past Claude Code's instruction limit** — it counted only lines, so a layer 2 of 156 lines and 137k characters (one rule per line, each a few thousand characters) went unflagged, until Claude Code warned that all instruction files together passed 150k characters. The `budget-check` skill now also counts characters per file against `MAX_ALWAYS_ON_CHARS` (40000) and `MAX_ALWAYS_ON_CHARS_HARD` (60000), and says how to slim an over-budget layer: move area rules verbatim to `memory/<domain>.md` with a routing row in layer 3. The setup and update audits flag layer files from 10000 characters.
+- **Routing sent every convention to layer 2** — layer 0 and the setup prompt now route only one-line rules that apply to every task there; a rule for one area goes to `memory/<domain>.md`.
+
+### Upgrade note
+
+`budget.conf` is project-owned, so an update does not add the new keys; the defaults apply until you add `MAX_ALWAYS_ON_CHARS` and `MAX_ALWAYS_ON_CHARS_HARD` yourself. Ask the agent to "check the budget" to see where a project stands.
+
 ## [0.11.0] - 2026-11-20
 
 ### Added
